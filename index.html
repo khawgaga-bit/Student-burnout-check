@@ -1,14 +1,92 @@
 <!DOCTYPE html>
-<html lang="th">
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<html lang="th"><head><script>(function(){
+function slug(s){
+  try{return s.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu,'').replace(/\s+/g,'-');}
+  catch(e){return s.trim().toLowerCase().replace(/[^a-z0-9\s_-]/g,'').replace(/\s+/g,'-');}
+}
+function findHashTarget(hash){
+  if(!hash||hash==='#')return null;
+  var raw=hash.charAt(0)==='#'?hash.slice(1):hash;
+  var dec=raw;
+  try{dec=decodeURIComponent(raw);}catch(e){}
+  var el=document.getElementById(raw)||document.getElementById(dec);
+  if(el)return el;
+  try{
+    if(typeof CSS!=='undefined'&&CSS.escape){
+      el=document.querySelector('[name="'+CSS.escape(raw)+'"]')||
+         document.querySelector('[name="'+CSS.escape(dec)+'"]');
+    }else{
+      var named=document.getElementsByName(raw);
+      if(named&&named.length>0)return named[0];
+    }
+  }catch(e){}
+  if(el)return el;
+  var targetSlug=slug(dec);
+  if(targetSlug){
+    var headings=document.querySelectorAll('h1,h2,h3,h4,h5,h6');
+    for(var i=0;i<headings.length;i++){
+      if(slug(headings[i].textContent||'')===targetSlug)return headings[i];
+    }
+  }
+  return null;
+}
+function getInPageHash(a,href){
+  if(href.charAt(0)==='#')return href;
+  try{
+    var u=new URL(href,window.location.href);
+    if(u.hash&&u.origin===window.location.origin&&u.pathname===window.location.pathname){
+      return u.hash;
+    }
+  }catch(e){}
+  return null;
+}
+function findAnchor(target){
+  var el=target instanceof Element?target:(target&&target.parentElement?target.parentElement:null);
+  return el&&typeof el.closest==='function'?el.closest('a'):null;
+}
+function configureAnchor(a){
+  var href=a.getAttribute('href');
+  if(!href||href.trim().toLowerCase().indexOf('javascript:')===0||a.hasAttribute('download'))return;
+  if(getInPageHash(a,href)!==null)return;
+  var t=a.getAttribute('target');
+  if(!t||t.toLowerCase()!=='_blank'){a.setAttribute('target','_blank');}
+  if(!a.getAttribute('rel')){a.setAttribute('rel','noopener noreferrer');}
+}
+function configureAllAnchors(){
+  var anchors=document.querySelectorAll('a[href]');
+  for(var i=0;i<anchors.length;i++){configureAnchor(anchors[i]);}
+}
+if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded',configureAllAnchors,{once:true});
+}else{
+  configureAllAnchors();
+}
+document.addEventListener('click',function(event){
+  var a=findAnchor(event.target);
+  if(a)configureAnchor(a);
+},{capture:true});
+document.addEventListener('click',function(event){
+  if(event.defaultPrevented)return;
+  var a=findAnchor(event.target);
+  if(!a)return;
+  var href=a.getAttribute('href');
+  if(!href||href.trim().toLowerCase().indexOf('javascript:')===0||a.hasAttribute('download'))return;
+  var hash=getInPageHash(a,href);
+  if(hash===null)return;
+  event.preventDefault();
+  if(hash==='#'){window.scrollTo({top:0,behavior:'smooth'});return;}
+  var targetEl=findHashTarget(hash);
+  if(targetEl){targetEl.scrollIntoView({behavior:'smooth',block:'start'});}
+});
+})();</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>เว็บแอปประเมินภาวะหมดไฟสำหรับนักเรียน — Student Burnout Checker</title>
 
     <!-- Google Fonts: Prompt & Sarabun -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&amp;family=Sarabun:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -106,17 +184,17 @@
         ::-webkit-scrollbar-thumb { background: #DDD6FE; border-radius: 999px; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
     </style>
-</head>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:Prompt, Sarabun, sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0px}.bottom-0{bottom:0px}.bottom-5{bottom:1.25rem}.left-1\/2{left:50%}.right-5{right:1.25rem}.top-0{top:0px}.z-10{z-index:10}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.my-0\.5{margin-top:0.125rem;margin-bottom:0.125rem}.my-2{margin-top:0.5rem;margin-bottom:0.5rem}.my-3{margin-top:0.75rem;margin-bottom:0.75rem}.mb-1{margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mb-2{margin-bottom:0.5rem}.mb-3{margin-bottom:0.75rem}.mb-4{margin-bottom:1rem}.mb-6{margin-bottom:1.5rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-2{margin-top:0.5rem}.mt-3{margin-top:0.75rem}.mt-4{margin-top:1rem}.mb-0\.5{margin-bottom:0.125rem}.mt-1\.5{margin-top:0.375rem}.line-clamp-2{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.aspect-square{aspect-ratio:1 / 1}.h-10{height:2.5rem}.h-2{height:0.5rem}.h-2\.5{height:0.625rem}.h-3{height:0.75rem}.h-3\.5{height:0.875rem}.h-32{height:8rem}.h-36{height:9rem}.h-4{height:1rem}.h-44{height:11rem}.h-48{height:12rem}.h-5{height:1.25rem}.h-52{height:13rem}.h-8{height:2rem}.h-9{height:2.25rem}.h-full{height:100%}.h-11{height:2.75rem}.h-14{height:3.5rem}.h-28{height:7rem}.max-h-\[340px\]{max-height:340px}.max-h-\[92vh\]{max-height:92vh}.min-h-screen{min-height:100vh}.w-0\.5{width:0.125rem}.w-10{width:2.5rem}.w-2\.5{width:0.625rem}.w-28{width:7rem}.w-3\.5{width:0.875rem}.w-36{width:9rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-8{width:2rem}.w-9{width:2.25rem}.w-full{width:100%}.w-11{width:2.75rem}.w-24{width:6rem}.min-w-0{min-width:0px}.max-w-2xl{max-width:42rem}.max-w-4xl{max-width:56rem}.max-w-\[1380px\]{max-width:1380px}.max-w-\[290px\]{max-width:290px}.max-w-full{max-width:100%}.max-w-lg{max-width:32rem}.max-w-xl{max-width:36rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.translate-y-20{--tw-translate-y:5rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.transform{transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.grid-cols-7{grid-template-columns:repeat(7, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.items-baseline{align-items:baseline}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.gap-6{gap:1.5rem}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.self-start{align-self:flex-start}.overflow-hidden{overflow:hidden}.overflow-visible{overflow:visible}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-4{border-width:4px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-amber-100{--tw-border-opacity:1;border-color:rgb(254 243 199 / var(--tw-border-opacity, 1))}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138 / var(--tw-border-opacity, 1))}.border-amber-400\/40{border-color:rgb(251 191 36 / 0.4)}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-purple-100{--tw-border-opacity:1;border-color:rgb(243 232 255 / var(--tw-border-opacity, 1))}.border-purple-100\/80{border-color:rgb(243 232 255 / 0.8)}.border-purple-200{--tw-border-opacity:1;border-color:rgb(233 213 255 / var(--tw-border-opacity, 1))}.border-purple-200\/80{border-color:rgb(233 213 255 / 0.8)}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-200\/80{border-color:rgb(226 232 240 / 0.8)}.border-white{--tw-border-opacity:1;border-color:rgb(255 255 255 / var(--tw-border-opacity, 1))}.border-amber-300\/80{border-color:rgb(252 211 77 / 0.8)}.border-purple-200\/70{border-color:rgb(233 213 255 / 0.7)}.border-purple-500{--tw-border-opacity:1;border-color:rgb(168 85 247 / var(--tw-border-opacity, 1))}.border-purple-600{--tw-border-opacity:1;border-color:rgb(147 51 234 / var(--tw-border-opacity, 1))}.border-slate-200\/70{border-color:rgb(226 232 240 / 0.7)}.border-slate-200\/90{border-color:rgb(226 232 240 / 0.9)}.bg-\[\#1E1B2E\]{--tw-bg-opacity:1;background-color:rgb(30 27 46 / var(--tw-bg-opacity, 1))}.bg-\[\#FAF8FC\]{--tw-bg-opacity:1;background-color:rgb(250 248 252 / var(--tw-bg-opacity, 1))}.bg-\[\#FFF9F5\]{--tw-bg-opacity:1;background-color:rgb(255 249 245 / var(--tw-bg-opacity, 1))}.bg-\[\#FFFDF9\]{--tw-bg-opacity:1;background-color:rgb(255 253 249 / var(--tw-bg-opacity, 1))}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-amber-50\/80{background-color:rgb(255 251 235 / 0.8)}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-orange-100{--tw-bg-opacity:1;background-color:rgb(255 237 213 / var(--tw-bg-opacity, 1))}.bg-purple-100{--tw-bg-opacity:1;background-color:rgb(243 232 255 / var(--tw-bg-opacity, 1))}.bg-purple-50{--tw-bg-opacity:1;background-color:rgb(250 245 255 / var(--tw-bg-opacity, 1))}.bg-purple-50\/70{background-color:rgb(250 245 255 / 0.7)}.bg-purple-600{--tw-bg-opacity:1;background-color:rgb(147 51 234 / var(--tw-bg-opacity, 1))}.bg-rose-100{--tw-bg-opacity:1;background-color:rgb(255 228 230 / var(--tw-bg-opacity, 1))}.bg-sky-100{--tw-bg-opacity:1;background-color:rgb(224 242 254 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.bg-slate-900\/50{background-color:rgb(15 23 42 / 0.5)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/95{background-color:rgb(255 255 255 / 0.95)}.bg-amber-50\/90{background-color:rgb(255 251 235 / 0.9)}.bg-purple-100\/70{background-color:rgb(243 232 255 / 0.7)}.bg-purple-50\/80{background-color:rgb(250 245 255 / 0.8)}.bg-purple-50\/90{background-color:rgb(250 245 255 / 0.9)}.bg-slate-50\/50{background-color:rgb(248 250 252 / 0.5)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.bg-gradient-to-tr{background-image:linear-gradient(to top right, var(--tw-gradient-stops))}.from-amber-400{--tw-gradient-from:#fbbf24 var(--tw-gradient-from-position);--tw-gradient-to:rgb(251 191 36 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-amber-500{--tw-gradient-from:#f59e0b var(--tw-gradient-from-position);--tw-gradient-to:rgb(245 158 11 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-orange-500{--tw-gradient-from:#f97316 var(--tw-gradient-from-position);--tw-gradient-to:rgb(249 115 22 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-purple-100{--tw-gradient-from:#f3e8ff var(--tw-gradient-from-position);--tw-gradient-to:rgb(243 232 255 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-purple-50{--tw-gradient-from:#faf5ff var(--tw-gradient-from-position);--tw-gradient-to:rgb(250 245 255 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-purple-600{--tw-gradient-from:#9333ea var(--tw-gradient-from-position);--tw-gradient-to:rgb(147 51 234 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-white{--tw-gradient-from:#fff var(--tw-gradient-from-position);--tw-gradient-to:rgb(255 255 255 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-\[\#FAF5FF\]{--tw-gradient-to:rgb(250 245 255 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #FAF5FF var(--tw-gradient-via-position), var(--tw-gradient-to)}.via-\[\#FFFDF9\]{--tw-gradient-to:rgb(255 253 249 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #FFFDF9 var(--tw-gradient-via-position), var(--tw-gradient-to)}.via-orange-500{--tw-gradient-to:rgb(249 115 22 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #f97316 var(--tw-gradient-via-position), var(--tw-gradient-to)}.via-white{--tw-gradient-to:rgb(255 255 255 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #fff var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-\[\#FFF7ED\]{--tw-gradient-to:#FFF7ED var(--tw-gradient-to-position)}.to-\[\#FFFBEB\]{--tw-gradient-to:#FFFBEB var(--tw-gradient-to-position)}.to-\[\#FFFDF9\]{--tw-gradient-to:#FFFDF9 var(--tw-gradient-to-position)}.to-amber-100{--tw-gradient-to:#fef3c7 var(--tw-gradient-to-position)}.to-amber-50\/70{--tw-gradient-to:rgb(255 251 235 / 0.7) var(--tw-gradient-to-position)}.to-amber-500{--tw-gradient-to:#f59e0b var(--tw-gradient-to-position)}.to-fuchsia-600{--tw-gradient-to:#c026d3 var(--tw-gradient-to-position)}.to-orange-500{--tw-gradient-to:#f97316 var(--tw-gradient-to-position)}.to-purple-600{--tw-gradient-to:#9333ea var(--tw-gradient-to-position)}.p-1\.5{padding:0.375rem}.p-2{padding:0.5rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-7{padding-left:1.75rem;padding-right:1.75rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-5{padding-top:1.25rem;padding-bottom:1.25rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.py-4{padding-top:1rem;padding-bottom:1rem}.pb-14{padding-bottom:3.5rem}.pb-4{padding-bottom:1rem}.pr-1{padding-right:0.25rem}.pt-1{padding-top:0.25rem}.pt-3{padding-top:0.75rem}.pt-5{padding-top:1.25rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-\[9px\]{font-size:9px}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-relaxed{line-height:1.625}.leading-tight{line-height:1.25}.leading-none{line-height:1}.tracking-wider{letter-spacing:0.05em}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6 / var(--tw-text-opacity, 1))}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9 / var(--tw-text-opacity, 1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-orange-800{--tw-text-opacity:1;color:rgb(154 52 18 / var(--tw-text-opacity, 1))}.text-purple-600{--tw-text-opacity:1;color:rgb(147 51 234 / var(--tw-text-opacity, 1))}.text-purple-700{--tw-text-opacity:1;color:rgb(126 34 206 / var(--tw-text-opacity, 1))}.text-purple-800{--tw-text-opacity:1;color:rgb(107 33 168 / var(--tw-text-opacity, 1))}.text-rose-800{--tw-text-opacity:1;color:rgb(159 18 57 / var(--tw-text-opacity, 1))}.text-sky-800{--tw-text-opacity:1;color:rgb(7 89 133 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15 / var(--tw-text-opacity, 1))}.text-amber-950{--tw-text-opacity:1;color:rgb(69 26 3 / var(--tw-text-opacity, 1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.opacity-0{opacity:0}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-bento{--tw-shadow:0 10px 30px -6px rgba(139, 92, 246, 0.08);--tw-shadow-colored:0 10px 30px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-orange-200{--tw-shadow-color:#fed7aa;--tw-shadow:var(--tw-shadow-colored)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.duration-500{transition-duration:500ms}.selection\:bg-amber-200 *::selection{--tw-bg-opacity:1;background-color:rgb(253 230 138 / var(--tw-bg-opacity, 1))}.selection\:text-amber-900 *::selection{--tw-text-opacity:1;color:rgb(120 53 15 / var(--tw-text-opacity, 1))}.selection\:bg-amber-200::selection{--tw-bg-opacity:1;background-color:rgb(253 230 138 / var(--tw-bg-opacity, 1))}.selection\:text-amber-900::selection{--tw-text-opacity:1;color:rgb(120 53 15 / var(--tw-text-opacity, 1))}.hover\:bg-amber-100:hover{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-100:hover{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.hover\:bg-purple-100:hover{--tw-bg-opacity:1;background-color:rgb(243 232 255 / var(--tw-bg-opacity, 1))}.hover\:bg-purple-50:hover{--tw-bg-opacity:1;background-color:rgb(250 245 255 / var(--tw-bg-opacity, 1))}.hover\:bg-purple-700:hover{--tw-bg-opacity:1;background-color:rgb(126 34 206 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-50:hover{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-300:hover{--tw-bg-opacity:1;background-color:rgb(203 213 225 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.hover\:bg-amber-50\/60:hover{background-color:rgb(255 251 235 / 0.6)}.hover\:bg-purple-50\/40:hover{background-color:rgb(250 245 255 / 0.4)}.hover\:bg-slate-100\/70:hover{background-color:rgb(241 245 249 / 0.7)}.hover\:from-amber-600:hover{--tw-gradient-from:#d97706 var(--tw-gradient-from-position);--tw-gradient-to:rgb(217 119 6 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.hover\:from-purple-700:hover{--tw-gradient-from:#7e22ce var(--tw-gradient-from-position);--tw-gradient-to:rgb(126 34 206 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.hover\:to-fuchsia-700:hover{--tw-gradient-to:#a21caf var(--tw-gradient-to-position)}.hover\:to-orange-600:hover{--tw-gradient-to:#ea580c var(--tw-gradient-to-position)}.hover\:text-purple-800:hover{--tw-text-opacity:1;color:rgb(107 33 168 / var(--tw-text-opacity, 1))}.hover\:text-rose-600:hover{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.hover\:opacity-95:hover{opacity:0.95}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-purple-300:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(216 180 254 / var(--tw-ring-opacity, 1))}.disabled\:opacity-40:disabled{opacity:0.4}@media (min-width: 640px){.sm\:col-span-4{grid-column:span 4 / span 4}.sm\:col-span-8{grid-column:span 8 / span 8}.sm\:h-16{height:4rem}.sm\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.sm\:flex-row{flex-direction:row}.sm\:items-center{align-items:center}.sm\:self-center{align-self:center}.sm\:p-5{padding:1.25rem}.sm\:p-6{padding:1.5rem}.sm\:p-7{padding:1.75rem}.sm\:p-8{padding:2rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}@media (min-width: 768px){.md\:col-span-5{grid-column:span 5 / span 5}.md\:col-span-7{grid-column:span 7 / span 7}.md\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}.md\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.md\:flex-row{flex-direction:row}.md\:text-left{text-align:left}}@media (min-width: 1024px){.lg\:col-span-5{grid-column:span 5 / span 5}.lg\:col-span-6{grid-column:span 6 / span 6}.lg\:col-span-7{grid-column:span 7 / span 7}.lg\:col-span-4{grid-column:span 4 / span 4}.lg\:col-span-8{grid-column:span 8 / span 8}.lg\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}.lg\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.lg\:px-8{padding-left:2rem;padding-right:2rem}}</style></head>
 <body class="antialiased selection:bg-amber-200 selection:text-amber-900 pb-14">
 
     <!-- ==================== STAGE 1: 30-SCENE STORYBOOK ASSESSMENT ==================== -->
-    <div id="stage-assessment" class="min-h-screen flex flex-col justify-center py-5 px-4 sm:px-6 lg:px-8">
+    <div id="stage-assessment" class="min-h-screen flex flex-col justify-center py-5 px-4 sm:px-6 lg:px-8 hidden">
         <div class="max-w-2xl w-full mx-auto space-y-4">
             <!-- Top Bar -->
             <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5">
                     <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-md shadow-orange-200">
-                        <i data-lucide="flame" class="w-5 h-5"></i>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="flame" aria-hidden="true" class="lucide lucide-flame w-5 h-5"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"></path></svg>
                     </div>
                     <div>
                         <span class="font-bold text-sm sm:text-base text-slate-800 block leading-tight">Student Burnout Checker</span>
@@ -125,7 +203,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                     <button type="button" onclick="openShareModal()" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-full bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 transition">
-                        <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="share-2" aria-hidden="true" class="lucide lucide-share-2 w-3.5 h-3.5"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"></line><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"></line></svg>
                         <span>แชร์</span>
                     </button>
                     <button id="btn-back-dashboard" type="button" onclick="enterDashboard()" class="text-xs font-semibold px-3.5 py-2 rounded-full bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 shadow-sm transition">
@@ -174,7 +252,7 @@
                     </button>
                     <span class="text-[11px] text-slate-400">ตอบครบ 30 ฉาก รับพลังไฟประจำวัน +50% 🔥</span>
                     <button type="button" id="btn-finish-story" onclick="finishStoryAssessment()" class="hidden px-5 py-2.5 rounded-full text-xs font-bold text-white bg-gradient-to-r from-purple-600 to-orange-500 shadow-md transition">
-                        ดูผลประเมิน & คำแนะนำ →
+                        ดูผลประเมิน &amp; คำแนะนำ →
                     </button>
                 </div>
             </div>
@@ -231,7 +309,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
                     <div class="flex items-center gap-3">
                         <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-purple-100 to-amber-100 text-purple-600 flex items-center justify-center shrink-0">
-                            <i data-lucide="sparkles" class="w-5 h-5"></i>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="sparkles" aria-hidden="true" class="lucide lucide-sparkles w-5 h-5"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle></svg>
                         </div>
                         <div>
                             <h2 class="font-bold text-base sm:text-lg text-slate-800">คำแนะนำในการดูแลตัวเองเฉพาะบุคคล (Personalized Care Plan)</h2>
@@ -255,12 +333,12 @@
                     </button>
                     <div class="flex flex-wrap items-center gap-2.5">
                         <button type="button" onclick="openShareModal(true)" class="px-5 py-3 rounded-full text-xs sm:text-sm font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 transition flex items-center gap-1.5">
-                            <i data-lucide="share-2" class="w-4 h-4"></i>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="share-2" aria-hidden="true" class="lucide lucide-share-2 w-4 h-4"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"></line><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"></line></svg>
                             <span>แชร์ผลให้เพื่อน</span>
                         </button>
                         <button type="button" onclick="enterDashboard()" class="px-7 py-3 rounded-full text-sm font-semibold text-white bg-[#1E1B2E] hover:bg-purple-700 shadow-lg transition flex items-center gap-2">
                             <span>เข้าสู่แดชบอร์ดดูแลไฟในใจ</span>
-                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-right" aria-hidden="true" class="lucide lucide-arrow-right w-4 h-4"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
                         </button>
                     </div>
                 </div>
@@ -269,12 +347,12 @@
     </div>
 
     <!-- ==================== STAGE 3: MAIN DASHBOARD ==================== -->
-    <div id="stage-dashboard" class="hidden max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pt-5">
+    <div id="stage-dashboard" class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pt-5">
         <!-- Top Navigation Bar -->
         <nav class="flex flex-wrap items-center justify-between gap-3 mb-6">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-md shadow-orange-200">
-                    <i data-lucide="flame" class="w-5 h-5"></i>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="flame" aria-hidden="true" class="lucide lucide-flame w-5 h-5"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"></path></svg>
                 </div>
                 <div>
                     <h1 class="font-bold text-base sm:text-lg text-slate-800 leading-tight">Student Burnout Checker</h1>
@@ -285,15 +363,15 @@
             <!-- Main Tabs -->
             <div class="flex items-center bg-white/95 p-1.5 rounded-full shadow-bento border border-white overflow-x-auto max-w-full">
                 <button type="button" onclick="switchTab('overview')" id="tab-btn-overview" class="nav-tab shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-[#1E1B2E] text-white transition">
-                    <i data-lucide="flame" class="w-4 h-4"></i>
-                    <span>เปลวไฟ & ภารกิจ</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="flame" aria-hidden="true" class="lucide lucide-flame w-4 h-4"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"></path></svg>
+                    <span>เปลวไฟ &amp; ภารกิจ</span>
                 </button>
                 <button type="button" onclick="switchTab('care')" id="tab-btn-care" class="nav-tab shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-medium text-slate-600 hover:bg-purple-50 transition">
-                    <i data-lucide="smile-plus" class="w-4 h-4"></i>
-                    <span>บันทึกอารมณ์ & ปฏิทิน</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="smile-plus" aria-hidden="true" class="lucide lucide-smile-plus w-4 h-4"><path d="M13.267 2.08a10 10 0 108.653 8.653"></path><path d="M15 10V9"></path><path d="M16 5h6"></path><path d="M16.472 15a6 6 0 01-8.943 0"></path><path d="M19 2v6"></path><path d="M9 10V9"></path></svg>
+                    <span>บันทึกอารมณ์ &amp; ปฏิทิน</span>
                 </button>
                 <button type="button" onclick="switchTab('personal')" id="tab-btn-personal" class="nav-tab shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-medium text-slate-600 hover:bg-purple-50 transition">
-                    <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="bar-chart-3" aria-hidden="true" class="lucide lucide-bar-chart-3 w-4 h-4"><path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg>
                     <span>สรุปข้อมูลส่วนบุคคล</span>
                 </button>
             </div>
@@ -301,15 +379,15 @@
             <!-- Right Actions -->
             <div class="flex items-center gap-2">
                 <button type="button" onclick="openShareModal(true)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 transition">
-                    <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="share-2" aria-hidden="true" class="lucide lucide-share-2 w-3.5 h-3.5"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"></line><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"></line></svg>
                     <span>แชร์</span>
                 </button>
                 <button type="button" onclick="openAssessmentStage()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-white bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 shadow-md shadow-orange-200 transition">
-                    <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="book-open" aria-hidden="true" class="lucide lucide-book-open w-3.5 h-3.5"><path d="M12 5v16"></path><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"></path></svg>
                     <span>นิทาน 30 ฉาก (+50%)</span>
                 </button>
                 <button type="button" onclick="resetApp()" class="w-9 h-9 rounded-full bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 flex items-center justify-center border border-slate-200/80 transition" title="รีเซ็ตข้อมูลทั้งหมด">
-                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="rotate-ccw" aria-hidden="true" class="lucide lucide-rotate-ccw w-4 h-4"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
                 </button>
             </div>
         </nav>
@@ -326,15 +404,20 @@
                             <span class="text-[11px] font-bold text-amber-600 uppercase tracking-wider">ดวงที่ 1 • ไฟประจำวัน (Daily Flame)</span>
                             <h2 class="font-bold text-lg text-slate-800">พลังใจประจำวันนี้</h2>
                         </div>
-                        <span id="daily-flame-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800">
-                            0% / เป้าหมาย 50%
-                        </span>
+                        <span id="daily-flame-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800">0% / เป้าหมาย 50%</span>
                     </div>
 
                     <div class="flex items-center gap-4 my-3">
                         <div id="daily-mascot-box" class="w-28 h-32 rounded-3xl bg-amber-50/80 border-2 border-amber-200 flex items-center justify-center shrink-0 shadow-sm">
-                            <!-- Cute Flame Mascot 1 SVG -->
-                        </div>
+                    <svg viewBox="0 0 100 115" class="w-24 h-28 overflow-visible">
+                        <path d="M44 36 C38 26, 52 18, 46 8" stroke="#94A3B8" stroke-width="3" stroke-linecap="round" fill="none" class="anim-smoke"></path>
+                        <path d="M58 40 C64 30, 50 22, 56 12" stroke="#CBD5E1" stroke-width="2.5" stroke-linecap="round" fill="none" class="anim-smoke"></path>
+                        <path d="M50 32 C66 52, 78 68, 73 90 C68 104, 58 110, 50 110 C42 110, 32 104, 27 90 C22 68, 34 52, 50 32 Z" fill="#CBD5E1"></path>
+                        <path d="M36 78 Q41 82 46 78" stroke="#475569" stroke-width="2.5" stroke-linecap="round" fill="none"></path>
+                        <path d="M54 78 Q59 82 64 78" stroke="#475569" stroke-width="2.5" stroke-linecap="round" fill="none"></path>
+                        <text x="68" y="54" font-size="11" font-weight="bold" fill="#64748B">zZ</text>
+                    </svg>
+                </div>
                         <div class="flex-1 space-y-2">
                             <div class="flex items-baseline justify-between">
                                 <span id="daily-flame-pct" class="text-3xl font-bold text-slate-800">0%</span>
@@ -345,9 +428,7 @@
                                 <div id="daily-flame-bar" class="h-full bg-gradient-to-r from-amber-400 to-orange-500 rounded-full transition-all duration-500" style="width: 0%"></div>
                                 <div class="absolute top-0 bottom-0 left-1/2 w-0.5 bg-purple-600 z-10" title="เป้าหมายขั้นต่ำ 50%"></div>
                             </div>
-                            <p id="daily-flame-desc" class="text-xs text-slate-600 leading-relaxed">
-                                เติมไฟประจำวันให้ได้อย่างน้อย 50% เพื่อจุดและรักษาไฟที่เลี้ยงไว้ต่อเนื่อง!
-                            </p>
+                            <p id="daily-flame-desc" class="text-xs text-slate-600 leading-relaxed">ต้องการอีก 50% เพื่อถึงเป้าหมายขั้นต่ำ 50% ของวันนี้</p>
                         </div>
                     </div>
 
@@ -366,21 +447,24 @@
                     <div class="flex items-start justify-between gap-2 mb-3">
                         <div>
                             <span class="text-[11px] font-bold text-purple-600 uppercase tracking-wider">ดวงที่ 2 • ไฟที่เลี้ยงไว้ต่อเนื่อง (Streak Flame)</span>
-                            <h2 id="streak-stage-title" class="font-bold text-lg text-slate-800">น้องไฟเริ่มต้น (วันที่ 0)</h2>
+                            <h2 id="streak-stage-title" class="font-bold text-lg text-slate-800">น้องไฟรอจุดประกาย (วันที่ 0)</h2>
                         </div>
-                        <span id="streak-days-pill" class="text-xs font-bold px-3 py-1 rounded-full bg-purple-100 text-purple-700">
-                            วันที่ 0
-                        </span>
+                        <span id="streak-days-pill" class="text-xs font-bold px-3 py-1 rounded-full bg-purple-100 text-purple-700">วันที่ 0</span>
                     </div>
 
                     <div class="flex items-center gap-4 my-3">
                         <div id="streak-mascot-box" class="w-28 h-32 rounded-3xl bg-purple-50/70 border-2 border-purple-200 flex items-center justify-center shrink-0 shadow-sm">
-                            <!-- Cute Flame Mascot 2 SVG (Teardrop flame + Scarf/Hat/Wings/Crown) -->
-                        </div>
+                    <svg viewBox="0 0 100 115" class="w-24 h-28 overflow-visible">
+                        <path d="M50 32 C66 52, 78 68, 73 90 C68 104, 58 110, 50 110 C42 110, 32 104, 27 90 C22 68, 34 52, 50 32 Z" fill="#CBD5E1"></path>
+                        <!-- Unlit Yellow Scarf -->
+                        <path d="M31 85 Q50 93 69 85 L67 92 Q50 99 33 92 Z" fill="#FDE68A"></path>
+                        <circle cx="41" cy="72" r="2.8" fill="#475569"></circle>
+                        <circle cx="59" cy="72" r="2.8" fill="#475569"></circle>
+                        <path d="M45 81 Q50 77 55 81" stroke="#475569" stroke-width="2.2" stroke-linecap="round" fill="none"></path>
+                    </svg>
+                </div>
                         <div class="flex-1 space-y-1.5">
-                            <p id="streak-flame-desc" class="text-xs text-slate-600 leading-relaxed">
-                                เติมไฟประจำวันให้ถึง 50% เพื่อจุดน้องไฟวันที่ 1 (สีส้ม + ผ้าพันคอสีเหลือง) • หากขาดดูแล 2 วันติดต่อกัน ไฟทั้ง 2 ดวงจะดับลง
-                            </p>
+                            <p id="streak-flame-desc" class="text-xs text-slate-600 leading-relaxed">เติมไฟประจำวันให้ถึง 50% เพื่อจุดน้องไฟวันที่ 1 (สีส้ม + ผ้าพันคอสีเหลือง) • หากขาดดูแล 2 วันติดต่อกัน ไฟทั้ง 2 ดวงจะดับลง</p>
                             <div class="flex flex-wrap gap-1 pt-1 text-[10px] font-semibold">
                                 <span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800">1-2วัน: ส้ม+ผ้าพันคอ</span>
                                 <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">3-6วัน: ทอง+หมวกดาว</span>
@@ -423,7 +507,7 @@
 
                     <!-- Custom Quest Input -->
                     <form onsubmit="handleAddCustomQuest(event)" class="flex items-center gap-2">
-                        <input type="text" id="custom-quest-input" maxlength="80" placeholder="พิมพ์ภารกิจพักสมองของตัวเอง เช่น งีบหลับ 15 นาที, เล่นกับแมว..." class="flex-1 rounded-2xl border border-purple-200 bg-[#FAF8FC] px-3.5 py-2.5 text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-purple-300" />
+                        <input type="text" id="custom-quest-input" maxlength="80" placeholder="พิมพ์ภารกิจพักสมองของตัวเอง เช่น งีบหลับ 15 นาที, เล่นกับแมว..." class="flex-1 rounded-2xl border border-purple-200 bg-[#FAF8FC] px-3.5 py-2.5 text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-purple-300">
                         <button type="submit" class="shrink-0 px-4 py-2.5 rounded-2xl bg-[#1E1B2E] hover:bg-purple-700 text-white text-xs font-semibold transition">
                             + เพิ่มภารกิจของฉัน
                         </button>
@@ -431,8 +515,134 @@
 
                     <!-- Quests Grid -->
                     <div id="ov-quests-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[340px] overflow-y-auto pr-1">
-                        <!-- Rendered dynamically -->
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl border bg-[#FAF8FC] hover:bg-amber-50/60 border-slate-200/70 text-slate-700 transition">
+                    <div onclick="toggleQuest('pq1')" class="cursor-pointer flex items-center gap-2 min-w-0 flex-1">
+                        <span class="text-sm shrink-0">👀</span>
+                        <div class="min-w-0 flex-1">
+                            <span class="text-xs font-medium block truncate ">พักสายตาจากหน้าจอ 20 วินาที (กฎ 20-20-20)</span>
+                            
+                        </div>
                     </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="toggleQuest('pq1')" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+                            +15% 🔥
+                        </button>
+                        
+                    </div>
+                </div>
+            
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl border bg-[#FAF8FC] hover:bg-amber-50/60 border-slate-200/70 text-slate-700 transition">
+                    <div onclick="toggleQuest('pq2')" class="cursor-pointer flex items-center gap-2 min-w-0 flex-1">
+                        <span class="text-sm shrink-0">💧</span>
+                        <div class="min-w-0 flex-1">
+                            <span class="text-xs font-medium block truncate ">ดื่มน้ำเปล่าเย็นๆ 1 แก้วใหญ่เติมความสดชื่น</span>
+                            
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="toggleQuest('pq2')" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+                            +15% 🔥
+                        </button>
+                        
+                    </div>
+                </div>
+            
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl border bg-[#FAF8FC] hover:bg-amber-50/60 border-slate-200/70 text-slate-700 transition">
+                    <div onclick="toggleQuest('pq3')" class="cursor-pointer flex items-center gap-2 min-w-0 flex-1">
+                        <span class="text-sm shrink-0">🧘</span>
+                        <div class="min-w-0 flex-1">
+                            <span class="text-xs font-medium block truncate ">ลุกเดินยืดเส้นยืดสาย บ่า คอ ไหล่ 5 นาที</span>
+                            
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="toggleQuest('pq3')" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+                            +15% 🔥
+                        </button>
+                        
+                    </div>
+                </div>
+            
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl border bg-[#FAF8FC] hover:bg-amber-50/60 border-slate-200/70 text-slate-700 transition">
+                    <div onclick="toggleQuest('pq4')" class="cursor-pointer flex items-center gap-2 min-w-0 flex-1">
+                        <span class="text-sm shrink-0">🎧</span>
+                        <div class="min-w-0 flex-1">
+                            <span class="text-xs font-medium block truncate ">ฟังเพลงโปรดที่ช่วยให้ใจผ่อนคลาย 1 เพลง</span>
+                            
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="toggleQuest('pq4')" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+                            +15% 🔥
+                        </button>
+                        
+                    </div>
+                </div>
+            
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl border bg-[#FAF8FC] hover:bg-amber-50/60 border-slate-200/70 text-slate-700 transition">
+                    <div onclick="toggleQuest('pq5')" class="cursor-pointer flex items-center gap-2 min-w-0 flex-1">
+                        <span class="text-sm shrink-0">🌬️</span>
+                        <div class="min-w-0 flex-1">
+                            <span class="text-xs font-medium block truncate ">ฝึกหายใจลึกๆ แบบ 4-7-8 จำนวน 4 รอบ</span>
+                            
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="toggleQuest('pq5')" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+                            +15% 🔥
+                        </button>
+                        
+                    </div>
+                </div>
+            
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl border bg-[#FAF8FC] hover:bg-amber-50/60 border-slate-200/70 text-slate-700 transition">
+                    <div onclick="toggleQuest('pq6')" class="cursor-pointer flex items-center gap-2 min-w-0 flex-1">
+                        <span class="text-sm shrink-0">🧹</span>
+                        <div class="min-w-0 flex-1">
+                            <span class="text-xs font-medium block truncate ">จัดเก็บโต๊ะอ่านหนังสือให้โล่งสบายตา</span>
+                            
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="toggleQuest('pq6')" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+                            +15% 🔥
+                        </button>
+                        
+                    </div>
+                </div>
+            
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl border bg-[#FAF8FC] hover:bg-amber-50/60 border-slate-200/70 text-slate-700 transition">
+                    <div onclick="toggleQuest('pq7')" class="cursor-pointer flex items-center gap-2 min-w-0 flex-1">
+                        <span class="text-sm shrink-0">🌿</span>
+                        <div class="min-w-0 flex-1">
+                            <span class="text-xs font-medium block truncate ">มองออกไปนอกหน้าต่างชมท้องฟ้าหรือต้นไม้</span>
+                            
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="toggleQuest('pq7')" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+                            +15% 🔥
+                        </button>
+                        
+                    </div>
+                </div>
+            
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl border bg-[#FAF8FC] hover:bg-amber-50/60 border-slate-200/70 text-slate-700 transition">
+                    <div onclick="toggleQuest('pq8')" class="cursor-pointer flex items-center gap-2 min-w-0 flex-1">
+                        <span class="text-sm shrink-0">📵</span>
+                        <div class="min-w-0 flex-1">
+                            <span class="text-xs font-medium block truncate ">วางมือถือพักโซเชียล 15 นาทีโดยไม่เช็กแจ้งเตือน</span>
+                            
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="toggleQuest('pq8')" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+                            +15% 🔥
+                        </button>
+                        
+                    </div>
+                </div>
+            </div>
                 </section>
 
                 <!-- Latest Assessment & 7-Day Trend -->
@@ -443,22 +653,20 @@
                                 <h3 class="font-bold text-sm text-slate-800">ผลประเมิน 6 ด้านล่าสุด</h3>
                                 <span id="ov-burnout-pct" class="text-xs font-bold text-purple-600">ยังไม่ได้ประเมิน</span>
                             </div>
-                            <div id="ov-domains-bars" class="space-y-2 mt-2">
-                                <!-- Rendered dynamically -->
-                            </div>
+                            <div id="ov-domains-bars" class="space-y-2 mt-2"><p class="text-xs text-slate-400 py-4 text-center">กดปุ่ม "นิทาน 30 ฉาก (+50%)" ด้านบนเพื่อเริ่มประเมินและรับคำแนะนำเฉพาะบุคคล</p></div>
                         </div>
                         <button type="button" id="btn-view-latest-result" onclick="viewLatestResult()" class="mt-4 w-full py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-semibold transition">
-                            ดูกราฟเรดาร์ & คำแนะนำเฉพาะบุคคล →
+                            ดูกราฟเรดาร์ &amp; คำแนะนำเฉพาะบุคคล →
                         </button>
                     </section>
 
                     <section class="md:col-span-7 bento-card rounded-3xl p-5 flex flex-col justify-between">
                         <div class="flex items-center justify-between mb-2">
-                            <h3 class="font-bold text-sm text-slate-800">แนวโน้มอารมณ์ & ไฟประจำวัน (7 วัน)</h3>
+                            <h3 class="font-bold text-sm text-slate-800">แนวโน้มอารมณ์ &amp; ไฟประจำวัน (7 วัน)</h3>
                             <span class="text-[11px] text-slate-400">อัปเดตอัตโนมัติ</span>
                         </div>
                         <div class="w-full h-44">
-                            <canvas id="overviewTrendChart"></canvas>
+                            <canvas id="overviewTrendChart" width="861" height="528" style="display: block; box-sizing: border-box; height: 176px; width: 287px;"></canvas>
                         </div>
                     </section>
                 </div>
@@ -477,13 +685,73 @@
                     <form onsubmit="handleMoodSubmit(event)" class="space-y-4">
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-2">1. ตอนนี้หัวใจของเธอรู้สึกอย่างไร?</label>
-                            <div id="mood-12-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+                            <div id="mood-12-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                    <button type="button" onclick="pickMood('energetic')" class="flex items-center gap-2 p-2.5 rounded-2xl border text-left transition border-2 border-purple-500 bg-purple-50/80 shadow-sm">
+                        <span class="text-xl shrink-0">🤩</span>
+                        <span class="text-[11px] font-semibold text-slate-700 leading-tight">สดใสมีพลัง</span>
+                    </button>
+                
+                    <button type="button" onclick="pickMood('proud')" class="flex items-center gap-2 p-2.5 rounded-2xl border text-left transition border-slate-200/90 bg-white hover:bg-purple-50/40">
+                        <span class="text-xl shrink-0">🥳</span>
+                        <span class="text-[11px] font-semibold text-slate-700 leading-tight">ภูมิใจในตัวเอง</span>
+                    </button>
+                
+                    <button type="button" onclick="pickMood('calm')" class="flex items-center gap-2 p-2.5 rounded-2xl border text-left transition border-slate-200/90 bg-white hover:bg-purple-50/40">
+                        <span class="text-xl shrink-0">😌</span>
+                        <span class="text-[11px] font-semibold text-slate-700 leading-tight">สงบผ่อนคลาย</span>
+                    </button>
+                
+                    <button type="button" onclick="pickMood('neutral')" class="flex items-center gap-2 p-2.5 rounded-2xl border text-left transition border-slate-200/90 bg-white hover:bg-purple-50/40">
+                        <span class="text-xl shrink-0">😐</span>
+                        <span class="text-[11px] font-semibold text-slate-700 leading-tight">เฉยๆ เรื่อยๆ</span>
+                    </button>
+                
+                    <button type="button" onclick="pickMood('sleepy')" class="flex items-center gap-2 p-2.5 rounded-2xl border text-left transition border-slate-200/90 bg-white hover:bg-purple-50/40">
+                        <span class="text-xl shrink-0">🥱</span>
+                        <span class="text-[11px] font-semibold text-slate-700 leading-tight">ง่วงอ่อนเพลีย</span>
+                    </button>
+                
+                    <button type="button" onclick="pickMood('tired_work')" class="flex items-center gap-2 p-2.5 rounded-2xl border text-left transition border-slate-200/90 bg-white hover:bg-purple-50/40">
+                        <span class="text-xl shrink-0">😮‍💨</span>
+                        <span class="text-[11px] font-semibold text-slate-700 leading-tight">เหนื่อยล้าจากงาน</span>
+                    </button>
+                
+                    <button type="button" onclick="pickMood('anxious')" class="flex items-center gap-2 p-2.5 rounded-2xl border text-left transition border-slate-200/90 bg-white hover:bg-purple-50/40">
+                        <span class="text-xl shrink-0">😰</span>
+                        <span class="text-[11px] font-semibold text-slate-700 leading-tight">วิตกกังวลกดดัน</span>
+                    </button>
+                
+                    <button type="button" onclick="pickMood('irritable')" class="flex items-center gap-2 p-2.5 rounded-2xl border text-left transition border-slate-200/90 bg-white hover:bg-purple-50/40">
+                        <span class="text-xl shrink-0">😤</span>
+                        <span class="text-[11px] font-semibold text-slate-700 leading-tight">หงุดหงิดง่าย</span>
+                    </button>
+                
+                    <button type="button" onclick="pickMood('lonely')" class="flex items-center gap-2 p-2.5 rounded-2xl border text-left transition border-slate-200/90 bg-white hover:bg-purple-50/40">
+                        <span class="text-xl shrink-0">🥺</span>
+                        <span class="text-[11px] font-semibold text-slate-700 leading-tight">โดดเดี่ยวน้อยใจ</span>
+                    </button>
+                
+                    <button type="button" onclick="pickMood('empty')" class="flex items-center gap-2 p-2.5 rounded-2xl border text-left transition border-slate-200/90 bg-white hover:bg-purple-50/40">
+                        <span class="text-xl shrink-0">😶‍🌫️</span>
+                        <span class="text-[11px] font-semibold text-slate-700 leading-tight">ว่างเปล่าหมดไฟ</span>
+                    </button>
+                
+                    <button type="button" onclick="pickMood('discouraged')" class="flex items-center gap-2 p-2.5 rounded-2xl border text-left transition border-slate-200/90 bg-white hover:bg-purple-50/40">
+                        <span class="text-xl shrink-0">😔</span>
+                        <span class="text-[11px] font-semibold text-slate-700 leading-tight">ท้อแท้เศร้าใจ</span>
+                    </button>
+                
+                    <button type="button" onclick="pickMood('overwhelmed')" class="flex items-center gap-2 p-2.5 rounded-2xl border text-left transition border-slate-200/90 bg-white hover:bg-purple-50/40">
+                        <span class="text-xl shrink-0">🤯</span>
+                        <span class="text-[11px] font-semibold text-slate-700 leading-tight">เครียดหนัก</span>
+                    </button>
+                </div>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 p-3.5 rounded-2xl bg-[#FAF8FC] border border-purple-100/80">
                             <div class="sm:col-span-4">
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">2. ภาระงานวันนี้</label>
                                 <div class="flex items-center gap-2">
-                                    <input type="number" id="mood-tasks-count" min="0" max="15" value="3" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-purple-700 bg-white" />
+                                    <input type="number" id="mood-tasks-count" min="0" max="15" value="3" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-purple-700 bg-white">
                                     <span class="text-xs text-slate-500 shrink-0">ชิ้น</span>
                                 </div>
                             </div>
@@ -519,11 +787,11 @@
                             <div class="grid grid-cols-2 gap-3">
                                 <div class="p-3 rounded-2xl bg-[#FAF8FC] border border-purple-100">
                                     <label class="block text-xs font-medium text-slate-600 mb-1">😴 ชั่วโมงการนอน</label>
-                                    <input type="number" id="health-sleep" min="1" max="15" step="0.5" value="7" class="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-bold bg-white" />
+                                    <input type="number" id="health-sleep" min="1" max="15" step="0.5" value="7" class="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-bold bg-white">
                                 </div>
                                 <div class="p-3 rounded-2xl bg-[#FAF8FC] border border-purple-100">
                                     <label class="block text-xs font-medium text-slate-600 mb-1">💧 ดื่มน้ำ (แก้ว)</label>
-                                    <input type="number" id="health-water" min="0" max="20" value="6" class="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-bold bg-white" />
+                                    <input type="number" id="health-water" min="0" max="20" value="6" class="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-bold bg-white">
                                 </div>
                             </div>
                             <div class="p-3.5 rounded-2xl bg-[#FFF9F5] border border-amber-100 space-y-3">
@@ -532,14 +800,14 @@
                                         <span class="font-medium text-slate-700">🎯 ระดับสมาธิในการเรียน (1–5)</span>
                                         <span id="health-focus-val" class="font-bold text-emerald-600">4 / 5</span>
                                     </div>
-                                    <input type="range" id="health-focus" min="1" max="5" value="4" oninput="document.getElementById('health-focus-val').textContent = this.value + ' / 5'" class="w-full" />
+                                    <input type="range" id="health-focus" min="1" max="5" value="4" oninput="document.getElementById('health-focus-val').textContent = this.value + ' / 5'" class="w-full">
                                 </div>
                                 <div>
                                     <div class="flex justify-between text-xs mb-1">
                                         <span class="font-medium text-slate-700">⚡ ความเครียดจากการเรียน (1–5)</span>
                                         <span id="health-stress-val" class="font-bold text-amber-600">2 / 5</span>
                                     </div>
-                                    <input type="range" id="health-stress" min="1" max="5" value="2" oninput="document.getElementById('health-stress-val').textContent = this.value + ' / 5'" class="w-full" />
+                                    <input type="range" id="health-stress" min="1" max="5" value="2" oninput="document.getElementById('health-stress-val').textContent = this.value + ' / 5'" class="w-full">
                                 </div>
                             </div>
                             <button type="submit" class="w-full py-2.5 rounded-full text-sm font-semibold text-white bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-700 hover:to-fuchsia-700 shadow-md transition">
@@ -554,12 +822,253 @@
             </div>
 
             <!-- Correlation Calendar -->
-            <div id="correlation-calendar-wrapper"></div>
+            <div id="correlation-calendar-wrapper">
+                <section class="bento-card rounded-3xl p-5 sm:p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="font-bold text-base sm:text-lg text-slate-800">📅 ปฏิทินความสัมพันธ์ระหว่างอารมณ์กับพฤติกรรมการเรียน</h2>
+                            <p class="text-xs text-slate-500">เดือน ธันวาคม 2569 • คลิกที่แต่ละวันเพื่อดูรายละเอียดอารมณ์ ภาระงาน การนอน และสมาธิ</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                        <div class="lg:col-span-8">
+                            <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold text-slate-400 mb-1.5">
+                                <div>อา.</div><div>จ.</div><div>อ.</div><div>พ.</div><div>พฤ.</div><div>ศ.</div><div>ส.</div>
+                            </div>
+                            <div class="grid grid-cols-7 gap-1.5"><div class="h-14 sm:h-16 rounded-2xl bg-slate-50/50"></div><div class="h-14 sm:h-16 rounded-2xl bg-slate-50/50"></div>
+                    <button type="button" onclick="selectCalendarDate('2026-12-01')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">1</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-02')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-2 border-purple-600 bg-purple-50/90 shadow-sm">
+                        <span class="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-900">2</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-03')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">3</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-04')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">4</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-05')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">5</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-06')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">6</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-07')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">7</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-08')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">8</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-09')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">9</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-10')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">10</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-11')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">11</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-12')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">12</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-13')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">13</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-14')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">14</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-15')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">15</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-16')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">16</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-17')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">17</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-18')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">18</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-19')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">19</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-20')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">20</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-21')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">21</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-22')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">22</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-23')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">23</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-24')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">24</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-25')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">25</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-26')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">26</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-27')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">27</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-28')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">28</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-29')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">29</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-30')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">30</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                
+                    <button type="button" onclick="selectCalendarDate('2026-12-31')" class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70">
+                        <span class="text-[10px] font-bold text-slate-500">31</span>
+                        <span class="text-base sm:text-lg leading-none">·</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full"></span>
+                    </button>
+                </div>
+                        </div>
+
+                        <div class="lg:col-span-4 flex flex-col justify-between gap-3">
+                            <div class="p-4 rounded-2xl bg-[#FAF8FC] border border-purple-100">
+                                <span class="text-[11px] font-bold text-purple-700 uppercase">รายละเอียดวันที่เลือก (2026-12-02)</span>
+                                <p class="text-xs text-slate-400 mt-2">บันทึกอารมณ์และสุขภาพกาย-ใจประจำวันเพื่อดูความสัมพันธ์ของข้อมูลในปฏิทิน</p>
+                            </div>
+
+                            <div class="p-4 rounded-2xl bg-purple-50/70 border border-purple-200/70 space-y-1.5 text-xs text-slate-700">
+                                <span class="font-bold text-purple-800 block">🔍 แนวโน้มที่สังเกตพบจากข้อมูลของคุณ:</span>
+                                <p>• ในวันที่มีงานหลายชิ้น (≥4 ชิ้น) พบอารมณ์เหนื่อยล้าหรือเครียดร่วมด้วย <strong>0/0 วัน</strong></p>
+                                <p>• ในวันที่พักผ่อนน้อย (&lt;6.5 ชม.) พบระดับสมาธิในการเรียนลดลงร่วมด้วย <strong>0/0 วัน</strong></p>
+                            </div>
+
+                            <div class="p-3.5 rounded-2xl bg-amber-50/90 border border-amber-300/80 text-[11px] text-amber-950 leading-relaxed">
+                                <strong class="block text-amber-900 mb-0.5">⚠️ ข้อควรระวังในการแปลผลข้อมูล:</strong>
+                                ความสัมพันธ์ของข้อมูลที่แสดงในปฏิทินนี้<strong>ไม่ได้ยืนยันว่าเหตุการณ์หนึ่งเป็นสาเหตุของอีกเหตุการณ์หนึ่งโดยตรง</strong> แต่แสดงเป็นเพียง <em>"แนวโน้ม"</em> เพื่อให้คุณสังเกตและเข้าใจจังหวะชีวิตของตนเองมากขึ้นเท่านั้น
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
 
             <!-- Recent Mood Timeline -->
             <section class="bento-card rounded-3xl p-5 sm:p-6">
                 <h2 class="font-bold text-base sm:text-lg text-slate-800 mb-3">ประวัติการบันทึกอารมณ์ล่าสุด</h2>
-                <div id="mood-timeline-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                <div id="mood-timeline-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div class="p-3.5 rounded-2xl bg-[#FAF8FC] border border-purple-100/80 flex items-start gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-white shadow-sm flex items-center justify-center text-2xl shrink-0">
+                        😌
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-xs font-bold text-slate-800 truncate">สงบผ่อนคลาย</span>
+                            <span class="text-[10px] text-slate-400 shrink-0">เมื่อวานนี้</span>
+                        </div>
+                        <span class="inline-block text-[10px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full mt-0.5">
+                            📝 งานวันนี้ 2 ชิ้น
+                        </span>
+                        <p class="text-xs text-slate-600 mt-1 line-clamp-2">ทำการบ้านเสร็จไวและได้ฟังเพลงพักผ่อนก่อนนอน</p>
+                        <div class="flex flex-wrap gap-1 mt-1.5">
+                            <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-100/70 text-purple-700">🌿 ได้พักเต็มที่</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
             </section>
         </div>
 
@@ -568,14 +1077,14 @@
             <div class="bento-card rounded-3xl p-5 sm:p-6 bg-gradient-to-r from-white via-[#FAF5FF] to-[#FFFBEB] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-purple-100 text-purple-700 mb-1.5">
-                        <i data-lucide="user-check" class="w-3.5 h-3.5"></i> Personal Student Insights
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="user-check" aria-hidden="true" class="lucide lucide-user-check w-3.5 h-3.5"><path d="m16 11 2 2 4-4"></path><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg> Personal Student Insights
                     </span>
                     <h2 class="text-xl sm:text-2xl font-bold text-slate-800">สรุปข้อมูลส่วนบุคคลและแนวโน้มสุขภาวะ</h2>
                     <p class="text-xs sm:text-sm text-slate-500 mt-0.5">กราฟอารมณ์รายสัปดาห์ สถิติการนอน-สมาธิ ปฏิทินความสัมพันธ์ และประวัติการประเมินย้อนหลัง</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <button type="button" onclick="simulateHistory4Times()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 transition">
-                        <i data-lucide="history" class="w-4 h-4"></i>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="history" aria-hidden="true" class="lucide lucide-history w-4 h-4"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></svg>
                         <span>จำลองประวัติประเมิน 4 ครั้ง</span>
                     </button>
                 </div>
@@ -656,12 +1165,12 @@
     </div>
 
     <!-- Share Modal -->
-    <div id="share-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div id="share-modal" class="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-purple-100 space-y-4 max-h-[92vh] overflow-y-auto">
             <div class="flex items-start justify-between">
                 <div class="flex items-center gap-2.5">
                     <div class="w-10 h-10 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center">
-                        <i data-lucide="share-2" class="w-5 h-5"></i>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="share-2" aria-hidden="true" class="lucide lucide-share-2 w-5 h-5"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"></line><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"></line></svg>
                     </div>
                     <div>
                         <h3 class="font-bold text-base text-slate-800">แชร์ Student Burnout Checker ให้เพื่อน</h3>
@@ -676,16 +1185,16 @@
                     <label class="text-[11px] font-bold text-slate-700">💬 ข้อความชวนเพื่อน / สรุปผลคะแนน:</label>
                     <button type="button" onclick="copyShareMessage()" class="text-[11px] font-semibold text-purple-600 hover:text-purple-800">คัดลอกข้อความ</button>
                 </div>
-                <textarea id="share-text-box" rows="3" readonly class="w-full rounded-xl border border-slate-100 bg-white p-2.5 text-xs text-slate-700 leading-relaxed focus:outline-none"></textarea>
+                <textarea id="share-text-box" rows="3" readonly="" class="w-full rounded-xl border border-slate-100 bg-white p-2.5 text-xs text-slate-700 leading-relaxed focus:outline-none"></textarea>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button type="button" onclick="downloadStandaloneHtml()" class="py-2.5 px-3 rounded-xl bg-[#1E1B2E] hover:bg-slate-800 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
-                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="download" aria-hidden="true" class="lucide lucide-download w-4 h-4"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg>
                     <span>ดาวน์โหลดไฟล์ index.html</span>
                 </button>
                 <button type="button" onclick="copyFullHtmlCode()" class="py-2.5 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-semibold transition flex items-center justify-center gap-1.5">
-                    <i data-lucide="code" class="w-4 h-4"></i>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="code" aria-hidden="true" class="lucide lucide-code w-4 h-4"><path d="m16 18 6-6-6-6"></path><path d="m8 6-6 6 6 6"></path></svg>
                     <span>คัดลอกโค้ดเว็บทั้งหมด</span>
                 </button>
             </div>
@@ -2750,5 +3259,5 @@
             if (window.lucide) lucide.createIcons();
         };
     </script>
-</body>
-</html>
+
+</body></html>
