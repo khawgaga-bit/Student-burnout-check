@@ -1,0 +1,2754 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>เว็บแอปประเมินภาวะหมดไฟสำหรับนักเรียน — Student Burnout Checker</title>
+
+    <!-- Google Fonts: Prompt & Sarabun -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Sarabun', 'sans-serif'],
+                        body: ['Sarabun', 'Prompt', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'bento': '0 10px 30px -6px rgba(139, 92, 246, 0.08)',
+                        'flame': '0 0 32px rgba(249, 115, 22, 0.25)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background: linear-gradient(135deg, #F5EEFF 0%, #FFF5EC 52%, #FFFDF9 100%);
+            min-height: 100vh;
+            color: #1E1B2E;
+            overflow-x: hidden;
+        }
+        .bento-card {
+            background: #FFFFFF;
+            border: 1px solid rgba(233, 213, 255, 0.8);
+            box-shadow: 0 8px 24px -6px rgba(139, 92, 246, 0.08);
+        }
+        @keyframes flameDance {
+            0%, 100% { transform: scaleY(1) scaleX(1) rotate(-1.5deg); }
+            35% { transform: scaleY(1.06) scaleX(0.96) rotate(1.5deg); }
+            70% { transform: scaleY(0.96) scaleX(1.03) rotate(-1deg); }
+        }
+        @keyframes armWaveLeft {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(-16deg); }
+        }
+        @keyframes armWaveRight {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(16deg); }
+        }
+        @keyframes smokeFloat {
+            0% { transform: translateY(0) scale(0.9); opacity: 0.75; }
+            100% { transform: translateY(-20px) scale(1.2); opacity: 0; }
+        }
+        .anim-flame {
+            transform-origin: bottom center;
+            animation: flameDance 2.3s ease-in-out infinite;
+        }
+        .anim-arm-l {
+            transform-origin: 28px 66px;
+            animation: armWaveLeft 1.6s ease-in-out infinite;
+        }
+        .anim-arm-r {
+            transform-origin: 72px 66px;
+            animation: armWaveRight 1.6s ease-in-out infinite;
+        }
+        .anim-smoke {
+            animation: smokeFloat 2.6s ease-out infinite;
+        }
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #9333EA;
+            cursor: pointer;
+            margin-top: -7px;
+            border: 3px solid #FFFFFF;
+            box-shadow: 0 2px 8px rgba(147, 51, 234, 0.35);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            background: #EDE9FE;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #DDD6FE; border-radius: 999px; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="antialiased selection:bg-amber-200 selection:text-amber-900 pb-14">
+
+    <!-- ==================== STAGE 1: 30-SCENE STORYBOOK ASSESSMENT ==================== -->
+    <div id="stage-assessment" class="min-h-screen flex flex-col justify-center py-5 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-2xl w-full mx-auto space-y-4">
+            <!-- Top Bar -->
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-md shadow-orange-200">
+                        <i data-lucide="flame" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <span class="font-bold text-sm sm:text-base text-slate-800 block leading-tight">Student Burnout Checker</span>
+                        <span class="text-[11px] font-medium text-purple-600">นิทานผจญภัย 6 ดินแดน • 30 ฉาก</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="openShareModal()" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-full bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 transition">
+                        <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                        <span>แชร์</span>
+                    </button>
+                    <button id="btn-back-dashboard" type="button" onclick="enterDashboard()" class="text-xs font-semibold px-3.5 py-2 rounded-full bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 shadow-sm transition">
+                        แดชบอร์ด →
+                    </button>
+                </div>
+            </div>
+
+            <!-- Storybook Card -->
+            <div class="bento-card rounded-3xl p-4 sm:p-6 space-y-4">
+                <!-- Progress & Auto-Fill -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                        <span id="story-land-badge" class="font-bold text-purple-700 bg-purple-50 px-3 py-1 rounded-full border border-purple-100">
+                            ดินแดนที่ 1 • หุบเขาตำราไร้สิ้นสุด
+                        </span>
+                        <div class="flex items-center gap-2">
+                            <span id="story-progress-text" class="font-bold text-slate-600">ฉากที่ 1 / 30</span>
+                            <button type="button" onclick="autoCompleteStoryTest()" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
+                                ✨ สุ่มคำตอบจบเรื่อง
+                            </button>
+                        </div>
+                    </div>
+                    <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="story-progress-bar" class="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-purple-600 rounded-full transition-all duration-300" style="width: 3.3%"></div>
+                    </div>
+                </div>
+
+                <!-- Full-Bleed Soft Crayon & Pastel Watercolor Canvas with Text Overlay -->
+                <div class="relative w-full rounded-2xl overflow-hidden shadow-md border border-amber-100 bg-[#FFFDF9]">
+                    <canvas id="storyCanvas" class="w-full block"></canvas>
+                </div>
+
+                <!-- 5-Level Choice Buttons -->
+                <div class="space-y-2">
+                    <span class="text-xs font-semibold text-slate-500 block text-center">เลือกการตอบสนองที่ตรงกับใจเธอมากที่สุด:</span>
+                    <div id="story-choices-box" class="grid grid-cols-1 gap-2">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- Scene Navigation Footer -->
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <button type="button" id="btn-prev-scene" onclick="prevStoryScene()" class="px-4 py-2 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition disabled:opacity-40">
+                        ← ฉากก่อนหน้า
+                    </button>
+                    <span class="text-[11px] text-slate-400">ตอบครบ 30 ฉาก รับพลังไฟประจำวัน +50% 🔥</span>
+                    <button type="button" id="btn-finish-story" onclick="finishStoryAssessment()" class="hidden px-5 py-2.5 rounded-full text-xs font-bold text-white bg-gradient-to-r from-purple-600 to-orange-500 shadow-md transition">
+                        ดูผลประเมิน & คำแนะนำ →
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== STAGE 2: RESULT & PERSONALIZED CARE PLAN ==================== -->
+    <div id="stage-result" class="hidden min-h-screen py-6 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-4xl w-full mx-auto space-y-5">
+            <!-- Result Summary Banner -->
+            <div class="bento-card rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-white via-[#FAF5FF] to-[#FFF7ED]">
+                <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div class="space-y-2 text-center md:text-left">
+                        <span id="res-flame-status" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
+                            🔥 เติมไฟประจำวัน +50% สำเร็จ
+                        </span>
+                        <h1 class="text-2xl sm:text-3xl font-bold text-slate-800">ผลการประเมินภาวะหมดไฟ (6 ด้าน)</h1>
+                        <p id="res-summary-desc" class="text-sm text-slate-600 max-w-xl leading-relaxed">
+                            คำอธิบายผลประเมิน
+                        </p>
+                        <div class="pt-1">
+                            <span id="res-risk-pill" class="inline-block text-xs sm:text-sm font-bold px-4 py-1.5 rounded-full bg-purple-600 text-white">
+                                ระดับความเสี่ยง: ปกติ
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="w-36 h-36 rounded-full bg-white shadow-lg border-4 border-amber-200 flex flex-col items-center justify-center shrink-0">
+                        <span class="text-[11px] font-medium text-slate-400">ดัชนีหมดไฟรวม</span>
+                        <span id="res-overall-score" class="text-4xl font-bold text-slate-800 my-0.5">0%</span>
+                        <span class="text-[11px] text-amber-600 font-semibold">ยิ่งต่ำยิ่งสมดุล</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6-Axis Radar Chart + Domain Breakdown -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div class="lg:col-span-5 bento-card rounded-3xl p-6 flex flex-col items-center justify-center">
+                    <h2 class="font-bold text-base text-slate-800 mb-1">แผนภูมิเรดาร์วิเคราะห์ 6 ด้าน</h2>
+                    <p class="text-xs text-slate-400 mb-4">ระดับความเสี่ยงภาวะหมดไฟในแต่ละด้าน (เต็ม 100%)</p>
+                    <div class="w-full max-w-[290px] aspect-square">
+                        <canvas id="resultRadarChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-7 bento-card rounded-3xl p-6 space-y-3">
+                    <h2 class="font-bold text-base text-slate-800">คะแนนเจาะลึกรายด้าน (ทั้ง 6 มิติ)</h2>
+                    <div id="res-domains-container" class="space-y-2.5"></div>
+                </div>
+            </div>
+
+            <!-- Personalized Care Plan -->
+            <div class="bento-card rounded-3xl p-6 sm:p-7 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-purple-100 to-amber-100 text-purple-600 flex items-center justify-center shrink-0">
+                            <i data-lucide="sparkles" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-bold text-base sm:text-lg text-slate-800">คำแนะนำในการดูแลตัวเองเฉพาะบุคคล (Personalized Care Plan)</h2>
+                            <p class="text-xs text-slate-500">วิเคราะห์เจาะลึกจากผลคะแนน 6 ด้านของคุณ พร้อมวิธีดูแลใจที่ทำได้จริงทันที</p>
+                        </div>
+                    </div>
+                    <span id="res-focus-badge" class="self-start sm:self-center text-xs font-bold px-3 py-1 rounded-full bg-purple-100 text-purple-700">
+                        🎯 จุดโฟกัสหลัก
+                    </span>
+                </div>
+
+                <!-- Personalized Highlight Summary Box -->
+                <div id="res-personal-highlight" class="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-purple-50 via-white to-amber-50/70 border border-purple-200/80 space-y-2"></div>
+
+                <!-- 6-Domain Personalized Action Cards -->
+                <div id="res-advice-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+                <div class="pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                    <button type="button" onclick="openAssessmentStage()" class="px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+                        ← เล่นนิทานประเมินใหม่อีกครั้ง
+                    </button>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button type="button" onclick="openShareModal(true)" class="px-5 py-3 rounded-full text-xs sm:text-sm font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 transition flex items-center gap-1.5">
+                            <i data-lucide="share-2" class="w-4 h-4"></i>
+                            <span>แชร์ผลให้เพื่อน</span>
+                        </button>
+                        <button type="button" onclick="enterDashboard()" class="px-7 py-3 rounded-full text-sm font-semibold text-white bg-[#1E1B2E] hover:bg-purple-700 shadow-lg transition flex items-center gap-2">
+                            <span>เข้าสู่แดชบอร์ดดูแลไฟในใจ</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== STAGE 3: MAIN DASHBOARD ==================== -->
+    <div id="stage-dashboard" class="hidden max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 pt-5">
+        <!-- Top Navigation Bar -->
+        <nav class="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-md shadow-orange-200">
+                    <i data-lucide="flame" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg text-slate-800 leading-tight">Student Burnout Checker</h1>
+                    <p class="text-xs text-slate-500"><span id="nav-last-eval">พร้อมดูแลเปลวไฟในใจของคุณ</span></p>
+                </div>
+            </div>
+
+            <!-- Main Tabs -->
+            <div class="flex items-center bg-white/95 p-1.5 rounded-full shadow-bento border border-white overflow-x-auto max-w-full">
+                <button type="button" onclick="switchTab('overview')" id="tab-btn-overview" class="nav-tab shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-[#1E1B2E] text-white transition">
+                    <i data-lucide="flame" class="w-4 h-4"></i>
+                    <span>เปลวไฟ & ภารกิจ</span>
+                </button>
+                <button type="button" onclick="switchTab('care')" id="tab-btn-care" class="nav-tab shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-medium text-slate-600 hover:bg-purple-50 transition">
+                    <i data-lucide="smile-plus" class="w-4 h-4"></i>
+                    <span>บันทึกอารมณ์ & ปฏิทิน</span>
+                </button>
+                <button type="button" onclick="switchTab('personal')" id="tab-btn-personal" class="nav-tab shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-medium text-slate-600 hover:bg-purple-50 transition">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                    <span>สรุปข้อมูลส่วนบุคคล</span>
+                </button>
+            </div>
+
+            <!-- Right Actions -->
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="openShareModal(true)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 transition">
+                    <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                    <span>แชร์</span>
+                </button>
+                <button type="button" onclick="openAssessmentStage()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-white bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 shadow-md shadow-orange-200 transition">
+                    <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                    <span>นิทาน 30 ฉาก (+50%)</span>
+                </button>
+                <button type="button" onclick="resetApp()" class="w-9 h-9 rounded-full bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 flex items-center justify-center border border-slate-200/80 transition" title="รีเซ็ตข้อมูลทั้งหมด">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </nav>
+
+        <!-- ==================== TAB 1: DUAL-FLAME MASCOTS & BRAIN BREAK QUESTS ==================== -->
+        <div id="pane-overview" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            
+            <!-- Left Column (5 Cols): Dual-Flame Mascots -->
+            <div class="lg:col-span-5 flex flex-col gap-5">
+                <!-- Flame 1: Daily Flame -->
+                <section class="bento-card rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-white via-[#FFFDF9] to-[#FFF7ED]">
+                    <div class="flex items-start justify-between gap-2 mb-3">
+                        <div>
+                            <span class="text-[11px] font-bold text-amber-600 uppercase tracking-wider">ดวงที่ 1 • ไฟประจำวัน (Daily Flame)</span>
+                            <h2 class="font-bold text-lg text-slate-800">พลังใจประจำวันนี้</h2>
+                        </div>
+                        <span id="daily-flame-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800">
+                            0% / เป้าหมาย 50%
+                        </span>
+                    </div>
+
+                    <div class="flex items-center gap-4 my-3">
+                        <div id="daily-mascot-box" class="w-28 h-32 rounded-3xl bg-amber-50/80 border-2 border-amber-200 flex items-center justify-center shrink-0 shadow-sm">
+                            <!-- Cute Flame Mascot 1 SVG -->
+                        </div>
+                        <div class="flex-1 space-y-2">
+                            <div class="flex items-baseline justify-between">
+                                <span id="daily-flame-pct" class="text-3xl font-bold text-slate-800">0%</span>
+                                <span class="text-[11px] font-semibold text-amber-700">ขั้นต่ำ 50% เพื่อเลี้ยงไฟต่อเนื่อง</span>
+                            </div>
+                            <!-- Progress Bar with 50% Marker -->
+                            <div class="relative w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                                <div id="daily-flame-bar" class="h-full bg-gradient-to-r from-amber-400 to-orange-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                                <div class="absolute top-0 bottom-0 left-1/2 w-0.5 bg-purple-600 z-10" title="เป้าหมายขั้นต่ำ 50%"></div>
+                            </div>
+                            <p id="daily-flame-desc" class="text-xs text-slate-600 leading-relaxed">
+                                เติมไฟประจำวันให้ได้อย่างน้อย 50% เพื่อจุดและรักษาไฟที่เลี้ยงไว้ต่อเนื่อง!
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 pt-3 border-t border-slate-100">
+                        <button type="button" onclick="openAssessmentStage()" class="py-2 px-3 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 text-white text-xs font-semibold shadow-sm hover:opacity-95 transition">
+                            📖 นิทาน 30 ฉาก (+50%)
+                        </button>
+                        <button type="button" onclick="switchTab('care')" class="py-2 px-3 rounded-2xl bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-semibold border border-purple-200 transition">
+                            😊 บันทึกอารมณ์ (+25%)
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Flame 2: Streak Flame with Scarf & Evolving Colors -->
+                <section class="bento-card rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-white via-[#FAF5FF] to-[#FFFDF9]">
+                    <div class="flex items-start justify-between gap-2 mb-3">
+                        <div>
+                            <span class="text-[11px] font-bold text-purple-600 uppercase tracking-wider">ดวงที่ 2 • ไฟที่เลี้ยงไว้ต่อเนื่อง (Streak Flame)</span>
+                            <h2 id="streak-stage-title" class="font-bold text-lg text-slate-800">น้องไฟเริ่มต้น (วันที่ 0)</h2>
+                        </div>
+                        <span id="streak-days-pill" class="text-xs font-bold px-3 py-1 rounded-full bg-purple-100 text-purple-700">
+                            วันที่ 0
+                        </span>
+                    </div>
+
+                    <div class="flex items-center gap-4 my-3">
+                        <div id="streak-mascot-box" class="w-28 h-32 rounded-3xl bg-purple-50/70 border-2 border-purple-200 flex items-center justify-center shrink-0 shadow-sm">
+                            <!-- Cute Flame Mascot 2 SVG (Teardrop flame + Scarf/Hat/Wings/Crown) -->
+                        </div>
+                        <div class="flex-1 space-y-1.5">
+                            <p id="streak-flame-desc" class="text-xs text-slate-600 leading-relaxed">
+                                เติมไฟประจำวันให้ถึง 50% เพื่อจุดน้องไฟวันที่ 1 (สีส้ม + ผ้าพันคอสีเหลือง) • หากขาดดูแล 2 วันติดต่อกัน ไฟทั้ง 2 ดวงจะดับลง
+                            </p>
+                            <div class="flex flex-wrap gap-1 pt-1 text-[10px] font-semibold">
+                                <span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800">1-2วัน: ส้ม+ผ้าพันคอ</span>
+                                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">3-6วัน: ทอง+หมวกดาว</span>
+                                <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">7-13วัน: ฟ้า+ปีกนางฟ้า</span>
+                                <span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">14-29วัน: ม่วง+มงกุฎ</span>
+                                <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">30+วัน: โรสโกลด์</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Time Simulation Buttons -->
+                    <div class="pt-3 border-t border-slate-100 space-y-2">
+                        <span class="text-[11px] font-semibold text-slate-400 block">จำลองทดสอบระบบวันและวิวัฒนาการสีไฟ:</span>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="simulateNextDay()" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition">
+                                ☀️ ขึ้นวันใหม่ (+1 วัน)
+                            </button>
+                            <button type="button" onclick="simulateAddStreakDays(3)" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
+                                ✨ เลี้ยงไฟเพิ่ม +3 วัน
+                            </button>
+                            <button type="button" onclick="simulateMissTwoDays()" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 transition">
+                                💨 ขาดทำ 2 วัน (ไฟดับทั้งหมด)
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Column (7 Cols): Brain Break Quests (8 Presets + Custom Add/Delete) + Latest Summary -->
+            <div class="lg:col-span-7 flex flex-col gap-5">
+                <!-- Brain Break Quests Card -->
+                <section class="bento-card rounded-3xl p-5 sm:p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="font-bold text-base sm:text-lg text-slate-800">🌿 ภารกิจพักสมองระหว่างวัน (Brain Break Quests)</h2>
+                            <p class="text-xs text-slate-500">เลือกทำภารกิจสำเร็จรูปหรือพิมพ์สร้างภารกิจพักสมองของตัวเอง รับไฟประจำวัน <strong class="text-amber-600">+15% / ข้อ</strong></p>
+                        </div>
+                        <span id="ov-quests-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">0/8</span>
+                    </div>
+
+                    <!-- Custom Quest Input -->
+                    <form onsubmit="handleAddCustomQuest(event)" class="flex items-center gap-2">
+                        <input type="text" id="custom-quest-input" maxlength="80" placeholder="พิมพ์ภารกิจพักสมองของตัวเอง เช่น งีบหลับ 15 นาที, เล่นกับแมว..." class="flex-1 rounded-2xl border border-purple-200 bg-[#FAF8FC] px-3.5 py-2.5 text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-purple-300" />
+                        <button type="submit" class="shrink-0 px-4 py-2.5 rounded-2xl bg-[#1E1B2E] hover:bg-purple-700 text-white text-xs font-semibold transition">
+                            + เพิ่มภารกิจของฉัน
+                        </button>
+                    </form>
+
+                    <!-- Quests Grid -->
+                    <div id="ov-quests-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[340px] overflow-y-auto pr-1">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </section>
+
+                <!-- Latest Assessment & 7-Day Trend -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+                    <section class="md:col-span-5 bento-card rounded-3xl p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <h3 class="font-bold text-sm text-slate-800">ผลประเมิน 6 ด้านล่าสุด</h3>
+                                <span id="ov-burnout-pct" class="text-xs font-bold text-purple-600">ยังไม่ได้ประเมิน</span>
+                            </div>
+                            <div id="ov-domains-bars" class="space-y-2 mt-2">
+                                <!-- Rendered dynamically -->
+                            </div>
+                        </div>
+                        <button type="button" id="btn-view-latest-result" onclick="viewLatestResult()" class="mt-4 w-full py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 text-xs font-semibold transition">
+                            ดูกราฟเรดาร์ & คำแนะนำเฉพาะบุคคล →
+                        </button>
+                    </section>
+
+                    <section class="md:col-span-7 bento-card rounded-3xl p-5 flex flex-col justify-between">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="font-bold text-sm text-slate-800">แนวโน้มอารมณ์ & ไฟประจำวัน (7 วัน)</h3>
+                            <span class="text-[11px] text-slate-400">อัปเดตอัตโนมัติ</span>
+                        </div>
+                        <div class="w-full h-44">
+                            <canvas id="overviewTrendChart"></canvas>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 2: 12-MOOD JOURNAL, HEALTH & CORRELATION CALENDAR ==================== -->
+        <div id="pane-care" class="hidden flex-col gap-5">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- 12-Mood Journal -->
+                <section class="lg:col-span-7 bento-card rounded-3xl p-5 sm:p-6">
+                    <div class="mb-4">
+                        <h2 class="font-bold text-lg text-slate-800">สมุดบันทึกอารมณ์วัยรุ่น (12 อารมณ์)</h2>
+                        <p class="text-xs text-slate-500">เลือกอารมณ์และบันทึกภาระงานวันนี้ รับพลังไฟประจำวัน <strong class="text-amber-600">+25% 🔥</strong></p>
+                    </div>
+                    <form onsubmit="handleMoodSubmit(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-2">1. ตอนนี้หัวใจของเธอรู้สึกอย่างไร?</label>
+                            <div id="mood-12-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 p-3.5 rounded-2xl bg-[#FAF8FC] border border-purple-100/80">
+                            <div class="sm:col-span-4">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">2. ภาระงานวันนี้</label>
+                                <div class="flex items-center gap-2">
+                                    <input type="number" id="mood-tasks-count" min="0" max="15" value="3" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-purple-700 bg-white" />
+                                    <span class="text-xs text-slate-500 shrink-0">ชิ้น</span>
+                                </div>
+                            </div>
+                            <div class="sm:col-span-8">
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">3. บริบทชีวิตวันนี้</label>
+                                <div class="flex flex-wrap gap-1.5" id="mood-context-chips">
+                                    <button type="button" onclick="togglePill(this)" class="ctx-pill text-[11px] px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600 transition">📚 งานค้างเยอะ</button>
+                                    <button type="button" onclick="togglePill(this)" class="ctx-pill text-[11px] px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600 transition">📝 ใกล้สอบ</button>
+                                    <button type="button" onclick="togglePill(this)" class="ctx-pill text-[11px] px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600 transition">😴 พักผ่อนน้อย</button>
+                                    <button type="button" onclick="togglePill(this)" class="ctx-pill text-[11px] px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600 transition">🏠 กดดันจากที่บ้าน</button>
+                                    <button type="button" onclick="togglePill(this)" class="ctx-pill text-[11px] px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600 transition">🌿 ได้พักเต็มที่</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">4. บันทึกสั้นๆ ถึงตัวเองวันนี้</label>
+                            <textarea id="mood-note-input" rows="2" placeholder="เล่าความรู้สึกหรือเรื่องราวที่เจอวันนี้..." class="w-full rounded-2xl border border-slate-200 px-3.5 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-purple-300"></textarea>
+                        </div>
+                        <button type="submit" class="w-full py-3 rounded-full text-sm font-semibold text-white bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 shadow-md transition">
+                            บันทึกอารมณ์และเติมไฟ (+25% 🔥)
+                        </button>
+                    </form>
+                </section>
+
+                <!-- Physical & Mental Health -->
+                <section class="lg:col-span-5 bento-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="mb-4">
+                            <h2 class="font-bold text-lg text-slate-800">ติดตามสุขภาพกายและจิตใจ</h2>
+                            <p class="text-xs text-slate-500">บันทึกการนอนและสมาธิการเรียน รับไฟประจำวัน <strong class="text-purple-600">+25% 🔥</strong></p>
+                        </div>
+                        <form onsubmit="handleHealthSubmit(event)" class="space-y-3.5">
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="p-3 rounded-2xl bg-[#FAF8FC] border border-purple-100">
+                                    <label class="block text-xs font-medium text-slate-600 mb-1">😴 ชั่วโมงการนอน</label>
+                                    <input type="number" id="health-sleep" min="1" max="15" step="0.5" value="7" class="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-bold bg-white" />
+                                </div>
+                                <div class="p-3 rounded-2xl bg-[#FAF8FC] border border-purple-100">
+                                    <label class="block text-xs font-medium text-slate-600 mb-1">💧 ดื่มน้ำ (แก้ว)</label>
+                                    <input type="number" id="health-water" min="0" max="20" value="6" class="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-bold bg-white" />
+                                </div>
+                            </div>
+                            <div class="p-3.5 rounded-2xl bg-[#FFF9F5] border border-amber-100 space-y-3">
+                                <div>
+                                    <div class="flex justify-between text-xs mb-1">
+                                        <span class="font-medium text-slate-700">🎯 ระดับสมาธิในการเรียน (1–5)</span>
+                                        <span id="health-focus-val" class="font-bold text-emerald-600">4 / 5</span>
+                                    </div>
+                                    <input type="range" id="health-focus" min="1" max="5" value="4" oninput="document.getElementById('health-focus-val').textContent = this.value + ' / 5'" class="w-full" />
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs mb-1">
+                                        <span class="font-medium text-slate-700">⚡ ความเครียดจากการเรียน (1–5)</span>
+                                        <span id="health-stress-val" class="font-bold text-amber-600">2 / 5</span>
+                                    </div>
+                                    <input type="range" id="health-stress" min="1" max="5" value="2" oninput="document.getElementById('health-stress-val').textContent = this.value + ' / 5'" class="w-full" />
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full py-2.5 rounded-full text-sm font-semibold text-white bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-700 hover:to-fuchsia-700 shadow-md transition">
+                                บันทึกสุขภาพกาย-ใจ (+25% 🔥)
+                            </button>
+                        </form>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-500">
+                        💡 เมื่อบันทึกทั้งอารมณ์ (+25%) และสุขภาพ (+25%) จะครบเกณฑ์ขั้นต่ำ 50% ของไฟประจำวันทันที!
+                    </div>
+                </section>
+            </div>
+
+            <!-- Correlation Calendar -->
+            <div id="correlation-calendar-wrapper"></div>
+
+            <!-- Recent Mood Timeline -->
+            <section class="bento-card rounded-3xl p-5 sm:p-6">
+                <h2 class="font-bold text-base sm:text-lg text-slate-800 mb-3">ประวัติการบันทึกอารมณ์ล่าสุด</h2>
+                <div id="mood-timeline-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </section>
+        </div>
+
+        <!-- ==================== TAB 3: PERSONAL SUMMARY ==================== -->
+        <div id="pane-personal" class="hidden flex-col gap-5">
+            <div class="bento-card rounded-3xl p-5 sm:p-6 bg-gradient-to-r from-white via-[#FAF5FF] to-[#FFFBEB] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-purple-100 text-purple-700 mb-1.5">
+                        <i data-lucide="user-check" class="w-3.5 h-3.5"></i> Personal Student Insights
+                    </span>
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-800">สรุปข้อมูลส่วนบุคคลและแนวโน้มสุขภาวะ</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">กราฟอารมณ์รายสัปดาห์ สถิติการนอน-สมาธิ ปฏิทินความสัมพันธ์ และประวัติการประเมินย้อนหลัง</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="simulateHistory4Times()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 transition">
+                        <i data-lucide="history" class="w-4 h-4"></i>
+                        <span>จำลองประวัติประเมิน 4 ครั้ง</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <section class="lg:col-span-6 bento-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+                    <div class="flex items-start justify-between mb-3">
+                        <div>
+                            <h3 class="font-bold text-base sm:text-lg text-slate-800">📊 กราฟแสดงอารมณ์รายสัปดาห์</h3>
+                            <p class="text-xs text-slate-400">ระดับความสดใสทางอารมณ์ตลอด 7 วันล่าสุด</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-[11px] text-slate-400 block">ค่าเฉลี่ยสัปดาห์นี้</span>
+                            <span id="pers-mood-avg" class="text-xl font-bold text-purple-600">70%</span>
+                        </div>
+                    </div>
+                    <div id="pers-emoji-row" class="grid grid-cols-7 gap-1.5 my-2 p-2 rounded-2xl bg-[#FAF8FC] border border-purple-100 text-center"></div>
+                    <div class="w-full h-48 my-2">
+                        <canvas id="persWeeklyMoodChart"></canvas>
+                    </div>
+                </section>
+
+                <section class="lg:col-span-6 bento-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+                    <div class="mb-3">
+                        <h3 class="font-bold text-base sm:text-lg text-slate-800">📚 สถิติพฤติกรรมการเรียนและการพักผ่อน</h3>
+                        <p class="text-xs text-slate-400">เปรียบเทียบชั่วโมงการนอนกับระดับสมาธิในการเรียน</p>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2.5 my-2">
+                        <div class="p-3 rounded-2xl bg-[#FAF8FC] border border-purple-100 text-center">
+                            <span class="text-[11px] text-slate-500 block">😴 นอนเฉลี่ย</span>
+                            <strong id="pers-sleep-avg" class="text-xl font-bold text-slate-800">7.0</strong>
+                            <span class="text-[10px] text-slate-400 block">ชม./คืน</span>
+                        </div>
+                        <div class="p-3 rounded-2xl bg-[#FAF8FC] border border-purple-100 text-center">
+                            <span class="text-[11px] text-slate-500 block">🎯 สมาธิเฉลี่ย</span>
+                            <strong id="pers-focus-avg" class="text-xl font-bold text-purple-600">4.0</strong>
+                            <span class="text-[10px] text-slate-400 block">/ 5 คะแนน</span>
+                        </div>
+                        <div class="p-3 rounded-2xl bg-[#FFFDF9] border border-amber-100 text-center">
+                            <span class="text-[11px] text-slate-500 block">⚡ เครียดเรียนเฉลี่ย</span>
+                            <strong id="pers-stress-avg" class="text-xl font-bold text-amber-600">2.0</strong>
+                            <span class="text-[10px] text-slate-400 block">/ 5 คะแนน</span>
+                        </div>
+                    </div>
+                    <div class="w-full h-44 mt-1">
+                        <canvas id="persStudyCompareChart"></canvas>
+                    </div>
+                </section>
+            </div>
+
+            <div id="personal-calendar-wrapper"></div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <section class="lg:col-span-6 bento-card rounded-3xl p-5 sm:p-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h3 class="font-bold text-base sm:text-lg text-slate-800">📋 ผลคะแนนแบบประเมินแต่ละครั้ง</h3>
+                            <p class="text-xs text-slate-400">บันทึกคะแนนทั้ง 6 ด้านย้อนหลัง</p>
+                        </div>
+                        <span id="pers-history-count" class="text-xs font-bold px-2.5 py-1 rounded-full bg-purple-100 text-purple-700">ทั้งหมด 0 ครั้ง</span>
+                    </div>
+                    <div id="pers-history-list" class="space-y-3 max-h-[340px] overflow-y-auto pr-1"></div>
+                </section>
+
+                <section class="lg:col-span-6 bento-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-bold text-base sm:text-lg text-slate-800">📈 แนวโน้มการเปลี่ยนแปลงของข้อมูล</h3>
+                        <p class="text-xs text-slate-400 mb-3">เปรียบเทียบดัชนีหมดไฟกับความสมดุลใจแต่ละครั้ง</p>
+                    </div>
+                    <div class="w-full h-52">
+                        <canvas id="persTrendLineChart"></canvas>
+                    </div>
+                    <div id="pers-trend-insight" class="mt-3"></div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <!-- Share Modal -->
+    <div id="share-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-purple-100 space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-start justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center">
+                        <i data-lucide="share-2" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base text-slate-800">แชร์ Student Burnout Checker ให้เพื่อน</h3>
+                        <p class="text-xs text-slate-500">คัดลอกข้อความหรือโค้ดไฟล์ index.html เพื่อส่งต่อให้เพื่อนใช้งาน</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeShareModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center text-sm font-bold">✕</button>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-[#FAF8FC] border border-slate-200 space-y-2">
+                <div class="flex items-center justify-between">
+                    <label class="text-[11px] font-bold text-slate-700">💬 ข้อความชวนเพื่อน / สรุปผลคะแนน:</label>
+                    <button type="button" onclick="copyShareMessage()" class="text-[11px] font-semibold text-purple-600 hover:text-purple-800">คัดลอกข้อความ</button>
+                </div>
+                <textarea id="share-text-box" rows="3" readonly class="w-full rounded-xl border border-slate-100 bg-white p-2.5 text-xs text-slate-700 leading-relaxed focus:outline-none"></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button type="button" onclick="downloadStandaloneHtml()" class="py-2.5 px-3 rounded-xl bg-[#1E1B2E] hover:bg-slate-800 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>ดาวน์โหลดไฟล์ index.html</span>
+                </button>
+                <button type="button" onclick="copyFullHtmlCode()" class="py-2.5 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="code" class="w-4 h-4"></i>
+                    <span>คัดลอกโค้ดเว็บทั้งหมด</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-[#1E1B2E] text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs sm:text-sm border border-amber-400/40">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            <span id="toast-msg">บันทึกสำเร็จ</span>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+    <script>
+        const STORAGE_KEY = 'student_burnout_dual_flame_v3';
+
+        // 1. 6 DOMAINS & PERSONALIZED CARE PLANS
+        const DOMAINS = [
+            {
+                id: 0,
+                name: 'ด้านการเรียนและภาระงาน',
+                short: 'การเรียน/ภาระงาน',
+                icon: '📚',
+                descHigh: 'ภาระการเรียน การบ้าน และตารางสอบกำลังทำให้สมองล้าสะสมและพักผ่อนไม่ทัน',
+                descLow: 'คุณยังบริหารจัดการตารางเรียนและการบ้านในแต่ละวันได้ในระดับที่สมดุล',
+                advice: 'แบ่งอ่านหนังสือหรือทำงานเป็นรอบสั้นๆ รอบละ 25–30 นาที แล้วพักเบรก 5 นาทีโดยไม่จับมือถือ เพื่อให้สมองได้ฟื้นตัว',
+                personalHigh: [
+                    'จัดลำดับงานแบบ "ทำทีละ 1 อย่าง" (Single-tasking) เลือกงานที่ด่วนที่สุดเพียง 1–2 ชิ้นต่อวัน ลดความรู้สึกท่วมท้น',
+                    'ใช้เทคนิค Pomodoro อ่านหนังสือ 25 นาที พักสายตา 5 นาที โดยลุกออกจากโต๊ะอ่านหนังสือ',
+                    'หากไม่เข้าใจบทเรียน ให้รีบถามเพื่อนหรือคุณครูทันที แทนการนั่งเครียดคนเดียวจนดึก'
+                ],
+                personalLow: [
+                    'รักษาวินัยการแบ่งเวลาเรียนและเวลาพักผ่อนที่ดีแบบนี้ต่อไป',
+                    'ลองจด To-do list ล่วงหน้าก่อนนอน 3 ข้อ เพื่อรักษาความสมดุลในวันที่งานเยอะขึ้น'
+                ]
+            },
+            {
+                id: 1,
+                name: 'ด้านครอบครัวและความคาดหวัง',
+                short: 'ครอบครัว/คาดหวัง',
+                icon: '🏠',
+                descHigh: 'คุณกำลังแบกรับความคาดหวังจากครอบครัว หรือรู้สึกพูดคุยระบายความไม่สบายใจกับที่บ้านได้ยาก',
+                descLow: 'คุณมีความเข้าใจและพื้นที่ปลอดภัยกับครอบครัว สามารถพูดคุยปรึกษาได้ในระดับที่ดี',
+                advice: 'เลือกช่วงเวลาที่บรรยากาศผ่อนคลาย ลองสื่อสารความรู้สึกกับครอบครัวด้วยประโยคที่เริ่มจาก "หนู/ผมรู้สึก..." แทนการเก็บไว้คนเดียว',
+                personalHigh: [
+                    'แยก "ความคาดหวังของคนอื่น" ออกจาก "คุณค่าในตัวเรา" เกรดเป็นเพียงตัวเลขหนึ่งในช่วงชีวิต ไม่ใช่ตัวตัดสินทั้งหมดของคุณ',
+                    'ลองเปิดใจคุยกับคนในครอบครัวในวันที่บรรยากาศสบายๆ ด้วยประโยค "ช่วงนี้หนู/ผมรู้สึกเหนื่อยกับการเรียน อยากขอกำลังใจหน่อย"',
+                    'หากยังไม่พร้อมคุยกับที่บ้าน สามารถขอคำปรึกษาจากครูแนะแนวหรือผู้ใหญ่ที่ไว้ใจได้'
+                ],
+                personalLow: [
+                    'ใช้ความสัมพันธ์ที่อบอุ่นกับครอบครัวเป็นพื้นที่ปลอดภัยในการพูดคุยแลกเปลี่ยนเรื่องราวในแต่ละวัน',
+                    'แบ่งปันเรื่องราวเล็กๆ น้อยๆ ที่โรงเรียนให้ที่บ้านฟังอย่างสม่ำเสมอ'
+                ]
+            },
+            {
+                id: 2,
+                name: 'ด้านร่างกายและพลังงานชีวิต',
+                short: 'ร่างกาย/พลังงาน',
+                icon: '🔋',
+                descHigh: 'ร่างกายกำลังส่งสัญญาณเตือนจากการนอนดึก พักผ่อนไม่พอ หรืออาการปวดเมื่อยสะสม',
+                descLow: 'สุขภาพกายและการพักผ่อนของคุณอยู่ในเกณฑ์ที่ดี ช่วยพยุงพลังงานในแต่ละวันได้',
+                advice: 'พยายามเข้านอนให้เร็วขึ้น 30 นาที ดื่มน้ำให้เพียงพอ และลุกยืดเหยียดบ่า คอ ไหล่ ทุกครั้งที่นั่งหน้าจอนานเกิน 1 ชั่วโมง',
+                personalHigh: [
+                    'ตั้งเวลา "ปิดหน้าจอ" (Screen Curfew) ก่อนเข้านอนอย่างน้อย 30 นาที เพื่อให้สมองหยุดรับข้อมูลและหลับสนิทขึ้น',
+                    'ดื่มน้ำเปล่าให้ได้ 6–8 แก้วต่อวัน และลดเครื่องดื่มคาเฟอีน/น้ำหวานช่วงเย็น',
+                    'ทุกๆ 1 ชั่วโมงที่นั่งเรียนหรือทำการบ้าน ให้ลุกขึ้นยืดเหยียดบ่า คอ ไหล่ และมองออกไปไกลๆ 20 วินาที'
+                ],
+                personalLow: [
+                    'รักษาเวลานอนและตื่นให้สม่ำเสมอแม้วันหยุด เพื่อรักษาระดับพลังงานของสมองให้คงที่',
+                    'ออกกำลังกายเบาๆ หรือเดินยืดเส้นยืดสายวันละ 15–20 นาที'
+                ]
+            },
+            {
+                id: 3,
+                name: 'ด้านอารมณ์และความรู้สึกภายใน',
+                short: 'อารมณ์ภายใน',
+                icon: '🌧️',
+                descHigh: 'จิตใจกำลังอ่อนล้า รู้สึกว่างเปล่า หงุดหงิดง่าย หรือหมดความกระตือรือร้นกับสิ่งที่เคยชอบ',
+                descLow: 'คุณยังคงรับรู้และจัดการอารมณ์ความรู้สึกของตนเองได้อย่างอ่อนโยนและมั่นคง',
+                advice: 'อนุญาตให้ตัวเองได้ "พักโดยไม่รู้สึกผิด" วันละ 30 นาที ทำกิจกรรมที่ฮีลใจง่ายๆ เช่น ฟังเพลง วาดรูป หรือเขียนระบายในสมุดบันทึกอารมณ์',
+                personalHigh: [
+                    'อนุญาตให้ตัวเองได้ "พักโดยไม่รู้สึกผิด" วันละ 30 นาที ไม่ต้องทำตัวให้มีประโยชน์ตลอดเวลาก็ได้',
+                    'ไม่ต้องฝืนยิ้มหรือเข้มแข็งตลอดเวลา ลองเขียนระบายความรู้สึกที่แท้จริงลงในแท็บ "บันทึกอารมณ์ & ปฏิทิน" ทุกวัน',
+                    'หากรู้สึกดิ่งหรือเหนื่อยใจติดต่อกันนานเกิน 2 สัปดาห์ แนะนำให้พูดคุยกับนักจิตวิทยาโรงเรียนหรือโทรสายด่วนสุขภาพจิต 1323 (ฟรี 24 ชม.)'
+                ],
+                personalLow: [
+                    'หมั่นเช็กอารมณ์ตัวเองวันละนิด และแบ่งเวลาทำกิจกรรมที่รักเพื่อเติมพลังบวกให้หัวใจเสมอ',
+                    'ฝึกหายใจเข้าลึกๆ 4 วินาที กลั้น 4 วินาที และผ่อนออก 6 วินาทีเมื่อเจอเรื่องกวนใจ'
+                ]
+            },
+            {
+                id: 4,
+                name: 'ด้านเพื่อน สังคม และโซเชียลมีเดีย',
+                short: 'เพื่อน/โซเชียล',
+                icon: '📱',
+                descHigh: 'การเปรียบเทียบตัวเองกับชีวิตคนอื่นในโซเชียล หรือการฝืนเข้าสังคมกำลังดูดพลังงานใจไปมาก',
+                descLow: 'คุณมีความสัมพันธ์ทางสังคมและขอบเขตการใช้โซเชียลมีเดียที่สมดุล ไม่กดดันตัวเองเกินไป',
+                advice: 'ทำ Digital Detox ปิดแจ้งเตือนโซเชียล 1–2 ชั่วโมงก่อนนอน และเลือกใช้เวลากับเพื่อนสนิท 1–2 คนที่อยู่ด้วยแล้วสบายใจ',
+                personalHigh: [
+                    'จำไว้ว่าสิ่งที่เห็นในโซเชียลคือ "ฉากไฮไลต์" ของคนอื่น ไม่ใช่ชีวิตจริงทั้งหมดของเขา ลดการไถฟีดเมื่อรู้สึกนอยด์',
+                    'ซ่อนหรือ Unfollow แอคเคาท์ที่ทำให้คุณรู้สึกกดดันหรือเปรียบเทียบตัวเองอยู่เสมอ',
+                    'กล้าปฏิเสธกิจกรรมทางสังคมบางอย่างอย่างสุภาพ เพื่อเก็บพลังงานไว้ให้ตัวเองได้อยู่เงียบๆ บ้าง'
+                ],
+                personalLow: [
+                    'รักษาความสัมพันธ์ที่ดีกับเพื่อนสนิทที่พร้อมรับฟังและเป็นพลังบวกให้กันและกัน',
+                    'ใช้โซเชียลมีเดียอย่างมีสติและมีขอบเขตเวลาที่ชัดเจน'
+                ]
+            },
+            {
+                id: 5,
+                name: 'ด้านตัวตนและอนาคตของวัยรุ่น',
+                short: 'ตัวตน/อนาคต',
+                icon: '🌱',
+                descHigh: 'คุณกำลังกังวลเรื่องอนาคต เส้นทางข้างหน้า หรือสงสัยในคุณค่าและความสามารถของตัวเองค่อนข้างมาก',
+                descLow: 'คุณมีความเชื่อมั่นในคุณค่าของตนเอง และมองเห็นก้าวเล็กๆ ที่กำลังเติบโตในแบบของตัวเอง',
+                advice: 'โฟกัสที่ก้าวเล็กๆ ในวันนี้แทนการแบกอนาคตทั้งชีวิตไว้คนเดียว และจดบันทึก "3 สิ่งเล็กๆ ที่ภูมิใจในตัวเองวันนี้" ก่อนนอน',
+                personalHigh: [
+                    'เปลี่ยนจากการถามว่า "อนาคตฉันจะเป็นอะไร" มาเป็น "สัปดาห์นี้ฉันอยากลองเรียนรู้เรื่องอะไรเพิ่มอีกนิด"',
+                    'เขียนบันทึก "3 สิ่งเล็กๆ ที่ภูมิใจในตัวเองวันนี้" ก่อนนอน แม้จะเป็นเรื่องง่ายๆ เช่น ตื่นไปเรียนทัน หรือส่งงานครบ',
+                    'วัยรุ่นเป็นวัยแห่งการทดลองผิดถูก คุณไม่จำเป็นต้องมีคำตอบของทั้งชีวิตตั้งแต่วันนี้'
+                ],
+                personalLow: [
+                    'ชื่นชมความพยายามและการเติบโตของตัวเองในทุกๆ วัน',
+                    'ลองตั้งเป้าหมายระยะสั้นที่ท้าทายและสนุก เพื่อให้การเรียนรู้มีสีสันมากขึ้น'
+                ]
+            }
+        ];
+
+        // 2. 30-SCENE INTERACTIVE STORYBOOK (6 LANDS, ITEMS 28-30 REVERSE SCORED)
+        const STORY_SCENES = [
+            // Land 1: Domain 0 (1-5)
+            { id: 1, cat: 0, land: 'ดินแดนที่ 1 • หุบเขาตำราไร้สิ้นสุด', palette: ['#FFF7ED', '#FED7AA', '#FDBA74'], sceneType: 'books',
+              story: 'เมื่อก้าวเข้าสู่หุบเขาตำรา กองการบ้านและหนังสือเรียนสูงเสียดฟ้าตั้งตระหง่านอยู่ตรงหน้า น้องหมาโกลเด้นตัวฟูเงยหน้ามองกองหนังสือด้วยแววตาครุ่นคิด',
+              question: 'หลังเลิกเรียนหรือทำการบ้านเสร็จ เธอรู้สึกหมดแรงและสมองตื้อบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“ยังไหวอยู่เลยเจ้าโกลเด้น!” ยิ้มสดใสแล้วชวนน้องหมาเดินเล่นชมป่าต่อสบายๆ' },
+                  { val: 2, text: '“ขอพักดื่มน้ำแป๊บเดียวนะ” นั่งพิงกองหนังสือครู่หนึ่งแล้วค่อยลุกไปต่อ' },
+                  { val: 4, text: '“สมองตื้อไปหมดแล้ว...” ฟุบหน้าลงข้างน้องหมาอย่างอ่อนแรงจนไม่อยากขยับตัว' },
+                  { val: 5, text: '“ไม่ไหวแล้วจริงๆ...” ทิ้งตัวนอนแผ่หมดเรี่ยวแรง เหมือนสมองว่างเปล่าไปหมดทุกวัน' }
+              ] },
+            { id: 2, cat: 0, land: 'ดินแดนที่ 1 • หุบเขาตำราไร้สิ้นสุด', palette: ['#FEF3C7', '#FDE68A', '#FCD34D'], sceneType: 'door',
+              story: 'ยามเช้าแสงแดดส่องผ่านหน้าต่างบานใหญ่ น้องหมาโกลเด้นนั่งรออยู่หน้าประตูห้องเรียนพร้อมกระเป๋าใบโต',
+              question: 'เพียงแค่ตื่นเช้ามาแล้วนึกถึงวิชาเรียน การบ้าน หรือตารางสอบ เธอรู้สึกเหนื่อยล้าแล้วบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“อรุณสวัสดิ์! ไปกันเถอะ” ลูบหัวเจ้าโกลเด้นแล้วเปิดประตูออกเดินทางอย่างกระตือรือร้น' },
+                  { val: 2, text: '“วันนี้เรียนเยอะหน่อยนะ” สูดหายใจลึกๆ หนึ่งครั้งแล้วก้าวออกจากประตูไปพร้อมน้องหมา' },
+                  { val: 4, text: '“ทำไมเช้าไวจัง...” ยืนถอนหายใจหน้าประตู รู้สึกหนักอึ้งตั้งแต่ยังไม่ทันก้าวขา' },
+                  { val: 5, text: '“ไม่อยากเปิดประตูบานนี้เลย...” แค่เห็นกระเป๋ากับตารางเรียนก็เหนื่อยล้าจนแทบหมดแรง' }
+              ] },
+            { id: 3, cat: 0, land: 'ดินแดนที่ 1 • หุบเขาตำราไร้สิ้นสุด', palette: ['#FFEDD5', '#FDBA74', '#FB923C'], sceneType: 'wind',
+              story: 'สายลมพัดกระดาษรายงานและตารางกิจกรรมปลิวว่อนไปทั่วหุบเขา น้องหมาโกลเด้นพยายามวิ่งตามเก็บทีละใบ',
+              question: 'เธอรู้สึกว่าภาระงานและกิจกรรมต่างๆ ถาโถมเข้ามาพร้อมกันจนแทบไม่มีเวลาพักหายใจบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“ค่อยๆ เก็บทีละใบนะเจ้าฟู” จัดเรียงกระดาษอย่างใจเย็นและยังมีเวลาเดินชมวิว' },
+                  { val: 2, text: '“ลมแรงเป็นบางช่วงแฮะ” รีบช่วยน้องหมาเก็บกระดาษบางส่วนแล้วพักหายใจสักครู่' },
+                  { val: 4, text: '“ปลิวมาไม่หยุดเลย!” วิ่งตามเก็บจนหอบแฮก แทบไม่มีเวลาหยุดพักดื่มน้ำ' },
+                  { val: 5, text: '“จมกองกระดาษแล้วช่วยด้วย!” โดนพายุงานพัดถาโถมจนหายใจไม่ทันแทบทุกวัน' }
+              ] },
+            { id: 4, cat: 0, land: 'ดินแดนที่ 1 • หุบเขาตำราไร้สิ้นสุด', palette: ['#FEF9C3', '#FEF08A', '#FDE047'], sceneType: 'lamp',
+              story: 'โคมไฟตั้งโต๊ะส่องแสงอุ่นท่ามกลางกองสมุดที่เปิดค้างไว้ น้องหมาโกลเด้นวางคางลงบนอุ้งเท้าอย่างลังเล',
+              question: 'เธอมักจะผัดวันประกันพรุ่งในการอ่านหนังสือหรือทำงาน เพราะรู้สึกหมดแรงจูงใจบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“มาเริ่มกันเลยเจ้าโกลเด้น” เปิดสมุดลงมือทำใต้แสงโคมไฟอย่างตั้งใจ' },
+                  { val: 2, text: '“ขอเกาคางเจ้าฟู 5 นาทีก่อนนะ” พักนิดหน่อยแล้วค่อยหยิบปากกามาเขียนต่อ' },
+                  { val: 4, text: '“เอาไว้ก่อนได้ไหมนะ...” นั่งจ้องแสงโคมไฟนิ่งๆ มือไม่ยอมหยิบปากกาขึ้นมาสักที' },
+                  { val: 5, text: '“ไม่มีแรงจะเริ่มอะไรเลย...” ปล่อยสมุดเปิดค้างไว้จนโคมไฟเกือบดับเกือบทุกคืน' }
+              ] },
+            { id: 5, cat: 0, land: 'ดินแดนที่ 1 • หุบเขาตำราไร้สิ้นสุด', palette: ['#FFF1F2', '#FFE4E6', '#FECDD3'], sceneType: 'path',
+              story: 'เส้นทางทอดยาวไปข้างหน้ามีป้ายบอกทางไปยังห้องเรียนต่างๆ แต่น้องหมาโกลเด้นเดินช้าลงกว่าทุกวัน',
+              question: 'เธอรู้สึกเบื่อหน่ายและไม่อยากเปิดหนังสือหรือเข้าเรียนเหมือนเมื่อก่อนบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“ดูป้ายทางข้างหน้าสิ!” เดินก้าวฉับๆ ไปสำรวจเส้นทางความรู้กับน้องหมาอย่างสนุก' },
+                  { val: 2, text: '“เดินเรื่อยๆ ก็ได้เนอะ” ก้าวไปตามทางเรื่อยๆ แม้บางช่วงจะแอบเบื่อบ้างเล็กน้อย' },
+                  { val: 4, text: '“ทางนี้ไกลจังเลย...” เดินลากเท้าช้าๆ ตามหลังเจ้าโกลเด้นด้วยความรู้สึกเบื่อหน่าย' },
+                  { val: 5, text: '“ไม่อยากเดินต่อแล้ว...” นั่งลงข้างป้ายบอกทาง หมดความอยากเรียนรู้เหมือนเมื่อก่อน' }
+              ] },
+
+            // Land 2: Domain 1 (6-10)
+            { id: 6, cat: 1, land: 'ดินแดนที่ 2 • บ้านแสงอุ่นแห่งความคาดหวัง', palette: ['#FDF4FF', '#FAE8FF', '#F5D0FE'], sceneType: 'door',
+              story: 'หน้าประตูบ้านหลังใหญ่มีกรอบรูปแห่งความสำเร็จแขวนเรียงราย น้องหมาโกลเด้นนั่งมองประตูด้วยหัวใจที่เต้นแรง',
+              question: 'เธอรู้สึกกดดันจากความคาดหวังของครอบครัวเกี่ยวกับเกรด ผลการเรียน หรืออนาคตบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“ไม่ต้องกลัวนะเจ้าฟู” มองกรอบรูปด้วยรอยยิ้มสบายๆ แล้วเดินเข้าบ้านอย่างอบอุ่น' },
+                  { val: 2, text: '“ทำให้ดีที่สุดก็พอเนอะ” แอบตื่นเต้นนิดหน่อยเวลาเห็นป้ายความสำเร็จแต่ยังรับมือไหว' },
+                  { val: 4, text: '“กลัวทำได้ไม่ดีพอจัง...” ยืนกำมือแน่นหน้าประตู รู้สึกกดดันกับสายตาที่คาดหวัง' },
+                  { val: 5, text: '“เหมือนแบกกรอบรูปยักษ์ไว้บนบ่า...” หัวใจเต้นแรงด้วยความกดดันแทบทุกครั้งที่นึกถึง' }
+              ] },
+            { id: 7, cat: 1, land: 'ดินแดนที่ 2 • บ้านแสงอุ่นแห่งความคาดหวัง', palette: ['#F3E8FF', '#E9D5FF', '#D8B4FE'], sceneType: 'stars',
+              story: 'บนท้องฟ้ามีดาวสองดวงส่องแสงต่างขนาดกัน ผู้คนต่างชี้ชวนกันมองดวงที่สว่างกว่า น้องหมาโกลเด้นกระดิกหางเบาๆ',
+              question: 'เธอรู้สึกอึดอัดเวลาถูกคนในครอบครัวเปรียบเทียบกับพี่น้อง ญาติ หรือลูกของคนอื่นบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“ดาวแต่ละดวงก็สวยคนละแบบนะ” กอดน้องหมาแล้วมองท้องฟ้าอย่างสบายใจ' },
+                  { val: 2, text: '“แอบจี๊ดในใจนิดนึงแฮะ” ฟังผ่านๆ แล้วหันมาลูบขนนุ่มๆ ของเจ้าโกลเด้นแทน' },
+                  { val: 4, text: '“ทำไมต้องเทียบกันอีกแล้ว...” ก้มหน้ามองพื้นอย่างอึดอัดใจไม่อยากฟังเสียงรอบข้าง' },
+                  { val: 5, text: '“รู้สึกเหมือนตัวเองไม่เคยสว่างพอ...” เจ็บปวดและอึดอัดใจทุกครั้งที่ถูกนำไปเปรียบเทียบ' }
+              ] },
+            { id: 8, cat: 1, land: 'ดินแดนที่ 2 • บ้านแสงอุ่นแห่งความคาดหวัง', palette: ['#EEF2FF', '#E0E7FF', '#C7D2FE'], sceneType: 'campfire',
+              story: 'รอบกองไฟอุ่นในบ้าน ทุกคนต่างนั่งเงียบ น้องหมาโกลเด้นอยากเดินเข้าไปซบแต่ก็ลังเลว่าจะรบกวนไหม',
+              question: 'เมื่อเธอรู้สึกเครียดหรือเหนื่อยใจ เธอรู้สึกพูดคุยหรือระบายให้คนในครอบครัวฟังได้ยากบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“มานั่งผิงไฟด้วยกันเถอะ!” เดินเข้าไปเล่าเรื่องราวรอบกองไฟได้อย่างเปิดใจและอบอุ่น' },
+                  { val: 2, text: '“ลองเกริ่นดูสักหน่อยดีกว่า” ค่อยๆ ชวนคุยเรื่องเบาๆ รอบกองไฟแม้จะลังเลบ้าง' },
+                  { val: 4, text: '“พูดออกไปจะดีไหมนะ...” นั่งกอดเข่าอยู่ห่างจากกองไฟ ไม่กล้าเอ่ยปากเล่าความเครียด' },
+                  { val: 5, text: '“เงียบไว้ดีกว่า คงไม่มีใครเข้าใจ...” นั่งซบเจ้าโกลเด้นอยู่ไกลๆ โดยไม่พูดอะไรเลย' }
+              ] },
+            { id: 9, cat: 1, land: 'ดินแดนที่ 2 • บ้านแสงอุ่นแห่งความคาดหวัง', palette: ['#F8FAFC', '#E2E8F0', '#CBD5E1'], sceneType: 'wind',
+              story: 'เมฆหมอกจางๆ ลอยปกคลุมหลังคาบ้าน น้องหมาโกลเด้นนั่งขดตัวฟังเสียงลมพัดอยู่ริมหน้าต่าง',
+              question: 'บรรยากาศหรือปัญหาภายในบ้านทำให้เธอรู้สึกไม่มีสมาธิและหมดกำลังใจในการใช้ชีวิตบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“เดี๋ยวหมอกก็จางแล้วเจ้าฟู” นั่งมองวิวริมหน้าต่างอย่างสงบและยังมีพลังทำสิ่งที่ตั้งใจ' },
+                  { val: 2, text: '“ลมเย็นๆ พัดมาบ้างบางวัน” มีวอกแวกตามบรรยากาศบ้างแต่ยังดึงสมาธิกลับมาได้' },
+                  { val: 4, text: '“หมอกหนาจนมองไม่เห็นทางเลย...” นั่งขดตัวริมหน้าต่าง ใจลอยจนทำอะไรไม่ถูก' },
+                  { val: 5, text: '“พายุในบ้านหนักเหลือเกิน...” รู้สึกหมดกำลังใจและไม่มีสมาธิทำสิ่งใดเลยในแต่ละวัน' }
+              ] },
+            { id: 10, cat: 1, land: 'ดินแดนที่ 2 • บ้านแสงอุ่นแห่งความคาดหวัง', palette: ['#FFF7ED', '#FFEDD5', '#FED7AA'], sceneType: 'lamp',
+              story: 'ในห้องเงียบสงบ น้องหมาโกลเด้นซ่อนความเหนื่อยล้าไว้ภายใต้รอยยิ้มที่แสนอ่อนโยน',
+              question: 'เธอมักต้องเก็บความรู้สึกแย่ๆ ไว้คนเดียว เพราะไม่อยากให้ที่บ้านเป็นห่วงหรือมองว่าอ่อนแอบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“ไม่สบายใจก็บอกตรงๆ ได้เลย” ยิ้มอย่างจริงใจและกล้าขอความช่วยเหลือเมื่อต้องการ' },
+                  { val: 2, text: '“บางเรื่องก็เก็บไว้จัดการเองก่อน” ยิ้มรับบางครั้งแต่ถ้าไม่ไหวจริงๆ ก็พร้อมบอก' },
+                  { val: 4, text: '“ต้องทำเป็นเข้มแข็งเข้าไว้...” ฝืนส่งยิ้มให้คนอื่นทั้งที่ข้างในกำลังกอดเจ้าโกลเด้นร้องไห้' },
+                  { val: 5, text: '“ห้ามให้ใครรู้เด็ดขาดว่าเหนื่อย...” ปิดประตูห้องขังความรู้สึกแย่ๆ ไว้คนเดียวเสมอ' }
+              ] },
+
+            // Land 3: Domain 2 (11-15)
+            { id: 11, cat: 2, land: 'ดินแดนที่ 3 • บ่อน้ำพุแห่งการพักผ่อน', palette: ['#EFF6FF', '#DBEAFE', '#BFDBFE'], sceneType: 'stars',
+              story: 'ค่ำคืนเงียบสงัดริมบ่อน้ำพุ ดวงดาวระยิบระยับแต่สมองของนักเดินทางยังคงหมุนวนไม่ยอมหลับใหล',
+              question: 'เธอนอนดึกหรือนอนหลับไม่สนิท เพราะสมองยังคิดวนเวียนเรื่องต่างๆ ไม่หยุดบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“ราตรีสวัสดิ์นะดวงดาว” หลับตาลงข้างน้องหมาและหลับสนิทตลอดคืน' },
+                  { val: 2, text: '“นับแกะสักพักก็หลับแล้ว” มีคิดเรื่องพรุ่งนี้นิดหน่อยก่อนจะผล็อยหลับไป' },
+                  { val: 4, text: '“ทำไมสมองไม่ยอมหยุดคิดสักที...” นอนพลิกตัวมองดาวริมบ่อน้ำพุจนดึกดื่น' },
+                  { val: 5, text: '“ตาสว่างจนเกือบเช้าอีกแล้ว...” ความคิดหมุนวนในหัวไม่หยุดจนแทบไม่ได้นอนสนิท' }
+              ] },
+            { id: 12, cat: 2, land: 'ดินแดนที่ 3 • บ่อน้ำพุแห่งการพักผ่อน', palette: ['#ECFEFF', '#CFFAFE', '#A5F3FC'], sceneType: 'meadow',
+              story: 'แสงแรกของวันส่องลงบนทุ่งหญ้า น้องหมาโกลเด้นบิดขี้เกียจแต่เปลือกตายังคงหนักอึ้ง',
+              question: 'แม้จะได้นอนพักแล้ว เธอก็ยังตื่นมาพร้อมความรู้สึกอ่อนเพลีย ไม่สดชื่นเหมือนเดิมบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“ฮึบ! สดชื่นจังเลย” บิดขี้เกียจรับแสงแดดยามเช้าพร้อมเจ้าโกลเด้นอย่างกระปรี้กระเปร่า' },
+                  { val: 2, text: '“ขอขยี้ตาอีกนิดนะ” งัวเงียตอนลุกขึ้นเล็กน้อยแต่สักพักก็สดใสขึ้น' },
+                  { val: 4, text: '“เหมือนยังไม่ได้นอนเลย...” ลุกขึ้นนั่งบนทุ่งหญ้าด้วยเปลือกตาที่หนักอึ้ง' },
+                  { val: 5, text: '“ร่างพังตั้งแต่ลืมตาตื่น...” อ่อนเพลียเหมือนแบตเตอรี่ไม่เคยชาร์จเข้าเลยทุกเช้า' }
+              ] },
+            { id: 13, cat: 2, land: 'ดินแดนที่ 3 • บ่อน้ำพุแห่งการพักผ่อน', palette: ['#F0FDF4', '#DCFCE7', '#BBF7D0'], sceneType: 'books',
+              story: 'การเดินทางไกลพร้อมเป้ใบหนักทำให้บ่าและไหล่เริ่มเมื่อยล้า น้องหมาโกลเด้นหยุดพักใต้ร่มไม้',
+              question: 'เธอมีอาการปวดเมื่อยร่างกาย เช่น ปวดบ่า คอ ไหล่ ปวดตา หรือปวดศีรษะบ่อยขึ้นในช่วงนี้แค่ไหน?',
+              choices: [
+                  { val: 1, text: '“ตัวเบาสบายมาก!” ยืดเส้นยืดสายใต้ร่มไม้ได้อย่างคล่องแคล่วไม่มีอาการปวดเมื่อย' },
+                  { val: 2, text: '“บีบนวดไหล่นิดหน่อยก็หาย” เมื่อยล้าเล็กน้อยเวลาสะพายเป้นานๆ' },
+                  { val: 4, text: '“ปวดบ่ากับปวดตาจังเลย...” นั่งนวดคอและไหล่ใต้ร่มไม้ด้วยสีหน้าอ่อนล้า' },
+                  { val: 5, text: '“ปวดร้าวไปทั้งตัวและปวดหัวตุบๆ...” ร่างกายส่งเสียงประท้วงแทบทุกวัน' }
+              ] },
+            { id: 14, cat: 2, land: 'ดินแดนที่ 3 • บ่อน้ำพุแห่งการพักผ่อน', palette: ['#FFFBEB', '#FEF3C7', '#FDE68A'], sceneType: 'campfire',
+              story: 'กองไฟเล็กๆ อุ่นอาหารหอมกรุ่น แต่นักเดินทางกลับไม่รู้สึกหิวเหมือนเคย',
+              question: 'พฤติกรรมการกินของเธอเปลี่ยนไป เช่น เบื่ออาหาร กินไม่ลง หรือกินจุกจิกมากขึ้นเมื่อเครียดบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“หอมจังเลย กินด้วยกันนะเจ้าฟู!” กินอาหารมื้ออร่อยได้ตามปกติอย่างมีความสุข' },
+                  { val: 2, text: '“วันนี้กินน้อยกว่าปกตินิดนึง” พฤติกรรมการกินเปลี่ยนไปเล็กน้อยในวันที่วุ่นวาย' },
+                  { val: 4, text: '“มองอาหารแล้วไม่รู้สึกหิวเลย...” นั่งเขี่ยอาหารข้างกองไฟหรือเผลอกินจุกจิกแก้เครียด' },
+                  { val: 5, text: '“กินอะไรไม่ลงเลย / กินไม่หยุดเพราะเครียด...” การกินแปรปรวนหนักแทบทุกวัน' }
+              ] },
+            { id: 15, cat: 2, land: 'ดินแดนที่ 3 • บ่อน้ำพุแห่งการพักผ่อน', palette: ['#F0F9FF', '#E0F2FE', '#BAE6FD'], sceneType: 'meadow',
+              story: 'กลางทุ่งดอกไม้แสนสบาย น้องหมาโกลเด้นเผลอฟุบหลับลงบนพื้นหญ้านุ่มทั้งที่เพิ่งออกเดินทาง',
+              question: 'ระหว่างวันเธอรู้สึกง่วงซึม ไม่มีเรี่ยวแรง แม้ไม่ได้ออกแรงทำกิจกรรมหนักๆ บ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“วิ่งเล่นในทุ่งดอกไม้กันเถอะ!” มีเรี่ยวแรงสดใสตลอดทั้งวันไม่มีง่วงซึม' },
+                  { val: 2, text: '“ช่วงบ่ายแอบหาวนิดหน่อย” ง่วงซึมเบาๆ หลังมื้อเที่ยงเป็นบางวัน' },
+                  { val: 4, text: '“ตาจะปิดแล้วเจ้าโกลเด้น...” นั่งสัปหงกกลางทุ่งดอกไม้ทั้งที่เพิ่งเริ่มวัน' },
+                  { val: 5, text: '“ไม่มีแรงแม้แต่จะยกแขน...” ง่วงซึมและหมดพลังตลอดทั้งวันแทบทุกวัน' }
+              ] },
+
+            // Land 4: Domain 3 (16-20)
+            { id: 16, cat: 3, land: 'ดินแดนที่ 4 • ทะเลสาบกระจกเงาแห่งใจ', palette: ['#E0F2FE', '#BAE6FD', '#7DD3FC'], sceneType: 'echo',
+              story: 'ผิวน้ำในทะเลสาบนิ่งสนิทสะท้อนเงาของท้องฟ้าสีคราม น้องหมาโกลเด้นนั่งมองผิวน้ำอย่างเงียบงัน',
+              question: 'เธอรู้สึกว่างเปล่า ชาชิน หรือหมดความกระตือรือร้นแม้กระทั่งกับงานอดิเรกที่เคยชอบทำบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“ดูเงาในน้ำสิ สนุกจัง!” ยังตื่นเต้นและมีความสุขกับสิ่งที่ชอบทำเสมอ' },
+                  { val: 2, text: '“วันนี้ขอนั่งดูน้ำเงียบๆ สักพักนะ” มีช่วงเนือยๆ บ้างแต่ยังชอบงานอดิเรกเดิมอยู่' },
+                  { val: 4, text: '“ทำไมสิ่งที่เคยชอบมันดูจืดชืดไปหมด...” มองผิวน้ำนิ่งๆ ด้วยหัวใจที่ว่างเปล่า' },
+                  { val: 5, text: '“ไม่รู้สึกสนุกหรืออินกับอะไรอีกแล้ว...” ใจชาชินเหมือนผิวน้ำที่ไร้ระลอกคลื่น' }
+              ] },
+            { id: 17, cat: 3, land: 'ดินแดนที่ 4 • ทะเลสาบกระจกเงาแห่งใจ', palette: ['#FFF1F2', '#FFE4E6', '#FECDD3'], sceneType: 'wind',
+              story: 'เพียงแค่ใบไม้ปลิวตกกระทบผิวน้ำ คลื่นเล็กๆ ก็กระเพื่อมไปทั่วทะเลสาบอย่างรวดเร็ว',
+              question: 'เธอรู้สึกหงุดหงิด โมโหง่าย หรืออ่อนไหวอยากร้องไห้กับเรื่องเล็กๆ น้อยๆ มากกว่าปกติบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“ใบไม้ลอยน้ำน่ารักดีนะ” ใจสงบนิ่ง ไม่หงุดหงิดหรืออ่อนไหวง่าย' },
+                  { val: 2, text: '“ลมแรงนิดหน่อยเดี๋ยวก็สงบ” มีแอบนอยด์เรื่องเล็กน้อยบ้างเป็นบางครั้ง' },
+                  { val: 4, text: '“ทำไมน้ำตาจะไหลอีกแล้วนะ...” แค่ใบไม้หล่นใส่ก็หงุดหงิดหรืออ่อนไหวเกินควบคุม' },
+                  { val: 5, text: '“คลื่นในใจซัดแรงตลอดเวลา...” หงุดหงิดง่ายและอยากร้องไห้กับทุกเรื่องแทบทุกวัน' }
+              ] },
+            { id: 18, cat: 3, land: 'ดินแดนที่ 4 • ทะเลสาบกระจกเงาแห่งใจ', palette: ['#F3E8FF', '#E9D5FF', '#D8B4FE'], sceneType: 'path',
+              story: 'บนทางเดินเรียบๆ ริมทะเลสาบ น้องหมาโกลเด้นถอนหายใจยาวโดยไม่มีเหตุผลชัดเจน',
+              question: 'เธอรู้สึกท้อแท้และเหนื่อยใจอย่างบอกไม่ถูก ทั้งที่บางวันอาจยังไม่ได้ทำอะไรหนักมากบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“เดินเล่นริมทะเลสาบสบายใจจัง” ก้าวเดินอย่างเบาสบายไร้ความท้อแท้' },
+                  { val: 2, text: '“มีถอนหายใจเบาๆ บ้างบางวัน” เหนื่อยใจเล็กน้อยแล้วก็เดินต่อได้' },
+                  { val: 4, text: '“เฮ้อ... ทำไมมันเหนื่อยข้างในจัง” เดินคอตกถอนหายใจยาวทั้งที่ทางก็เรียบ' },
+                  { val: 5, text: '“ท้อแท้จนไม่อยากก้าวขา...” แบกความเหนื่อยใจที่มองไม่เห็นไว้ตลอดเวลา' }
+              ] },
+            { id: 19, cat: 3, land: 'ดินแดนที่ 4 • ทะเลสาบกระจกเงาแห่งใจ', palette: ['#FEF3C7', '#FDE68A', '#FCD34D'], sceneType: 'dance',
+              story: 'ท่ามกลางงานเลี้ยงแสงไฟ ผู้คนต่างหัวเราะร่าเริง น้องหมาโกลเด้นพยายามโบกหางตามจังหวะเพลง',
+              question: 'เธอรู้สึกว่าตัวเองต้องฝืนยิ้มหรือแสร้งทำเป็นเข้มแข็งต่อหน้าคนอื่น ทั้งที่ข้างในเหนื่อยล้าบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“เต้นรำด้วยกันเถอะเจ้าฟู!” หัวเราะและยิ้มออกมาจากใจจริงอย่างเป็นธรรมชาติ' },
+                  { val: 2, text: '“ยิ้มตามมารยาทบ้างบางจังหวะ” มีฝืนยิ้มนิดหน่อยเวลาเหนื่อยแต่ไม่บ่อยนัก' },
+                  { val: 4, text: '“เมื่อยแก้มไปหมดแล้ว...” ยิ้มให้ทุกคนในงานทั้งที่ข้างในอยากกลับไปนอนพัก' },
+                  { val: 5, text: '“สวมหน้ากากรอยยิ้มตลอดเวลา...” แสร้งทำเป็นเข้มแข็งจนข้างในแทบพังทลาย' }
+              ] },
+            { id: 20, cat: 3, land: 'ดินแดนที่ 4 • ทะเลสาบกระจกเงาแห่งใจ', palette: ['#F1F5F9', '#E2E8F0', '#CBD5E1'], sceneType: 'campfire',
+              story: 'เปลวไฟในตะเกียงริบหรี่ลง นักเดินทางอยากนั่งพักเงียบๆ เพียงลำพังสักครู่',
+              question: 'เธอรู้สึกหมดพลังทางอารมณ์จนไม่อยากรับฟังหรือแบกรับปัญหาของใครอีกบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“มีอะไรเล่าให้เราฟังได้เสมอนะ” ตะเกียงในใจยังสว่างพร้อมรับฟังคนรอบข้าง' },
+                  { val: 2, text: '“ขอเติมน้ำมันตะเกียงแป๊บนึงนะ” อยากอยู่เงียบๆ สักครู่ก่อนกลับไปคุยกับคนอื่น' },
+                  { val: 4, text: '“ตอนนี้รับเรื่องใครไม่ไหวจริงๆ...” นั่งกอดเข่ามองตะเกียงริบหรี่ ไม่อยากรับรู้เรื่องใดๆ' },
+                  { val: 5, text: '“ตะเกียงในใจดับสนิทแล้ว...” หมดพลังทางอารมณ์จนไม่อยากพูดหรือฟังใครอีกเลย' }
+              ] },
+
+            // Land 5: Domain 4 (21-25)
+            { id: 21, cat: 4, land: 'ดินแดนที่ 5 • หมู่บ้านแสงดาวและโซเชียล', palette: ['#FAF5FF', '#F3E8FF', '#E9D5FF'], sceneType: 'dance',
+              story: 'บนเวทีกลางหมู่บ้าน เงาตัวฟูตัวอื่นกำลังเต้นรำท่ามกลางแสงสปอตไลต์สีทองอร่าม',
+              question: 'เวลาไถโซเชียลแล้วเห็นเพื่อนดูเก่ง มีความสุข หรือสำเร็จ เธอมักรู้สึกด้อยค่าและกดดันตัวเองบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“ปรบมือให้เลย เก่งจัง!” ยินดีกับแสงสปอตไลต์ของคนอื่นโดยไม่รู้สึกด้อยค่า' },
+                  { val: 2, text: '“แอบอิจฉานิดๆ แต่เราก็มีจังหวะของเรา” เปรียบเทียบบ้างเล็กน้อยแล้ววางลงได้' },
+                  { val: 4, text: '“ทำไมใครๆ ก็เก่งกว่าเราหมดเลย...” ยืนมองเวทีจากมุมมืดด้วยความรู้สึกด้อยค่า' },
+                  { val: 5, text: '“เราไม่เอาไหนเลยจริงๆ...” ยิ่งไถดูแสงสปอตไลต์ของคนอื่นยิ่งกดดันและเกลียดตัวเอง' }
+              ] },
+            { id: 22, cat: 4, land: 'ดินแดนที่ 5 • หมู่บ้านแสงดาวและโซเชียล', palette: ['#EFF6FF', '#DBEAFE', '#BFDBFE'], sceneType: 'stars',
+              story: 'เสียงกระซิบและแสงไฟจากหน้าต่างทุกบานในหมู่บ้านส่องสว่างตลอดคืน น้องหมาโกลเด้นคอยเงี่ยหูฟังไม่กล้าหลับ',
+              question: 'เธอรู้สึกกลัวตกกระแส (FOMO) หรือกังวลว่าจะเข้ากับกลุ่มเพื่อนไม่ได้หากไม่ตามโซเชียลตลอดเวลาบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“ปิดหน้าต่างนอนกันเถอะเจ้าฟู” พักผ่อนสบายใจ ไม่กลัวว่าจะพลาดข่าวสารใดๆ' },
+                  { val: 2, text: '“แอบชะโงกดูนิดนึงก่อนนอน” เช็กข่าวสารในหมู่บ้านบ้างแต่ไม่ถึงกับกังวล' },
+                  { val: 4, text: '“ถ้าหลับไปจะคุยกับเพื่อนไม่รู้เรื่องไหมนะ...” เงี่ยหูฟังเสียงในหมู่บ้านจนดึกดื่น' },
+                  { val: 5, text: '“ห้ามคลาดสายตาเด็ดขาด!” กังวลตลอดเวลาว่าจะตกกระแสและถูกทิ้งไว้นอกกลุ่ม' }
+              ] },
+            { id: 23, cat: 4, land: 'ดินแดนที่ 5 • หมู่บ้านแสงดาวและโซเชียล', palette: ['#E0F2FE', '#BAE6FD', '#7DD3FC'], sceneType: 'echo',
+              story: 'ท่ามกลางเสียงผู้คนจอแจในลานกว้าง น้องหมาโกลเด้นนั่งมองท้องฟ้าสีฟ้าใสเพียงลำพัง',
+              question: 'บางครั้งเธอรู้สึกโดดเดี่ยวและไม่มีใครเข้าใจอย่างแท้จริง แม้จะอยู่ท่ามกลางเพื่อนหรือผู้คนมากมายบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“มีเจ้าโกลเด้นกับเพื่อนๆ อยู่ตรงนี้ไง” รู้สึกอบอุ่นและเชื่อมโยงกับคนรอบตัวเสมอ' },
+                  { val: 2, text: '“มีมุมเหงาๆ บ้างบางเวลา” รู้สึกโดดเดี่ยวเป็นพักๆ ท่ามกลางผู้คนจอแจ' },
+                  { val: 4, text: '“คนเยอะขนาดนี้แต่ทำไมเหงาจัง...” นั่งมองท้องฟ้าอย่างโดดเดี่ยวเหมือนไม่มีใครเข้าใจ' },
+                  { val: 5, text: '“เหมือนอยู่ตัวคนเดียวบนโลกใบนี้...” อ้างว้างและไม่มีใครเข้าใจอย่างแท้จริงเลย' }
+              ] },
+            { id: 24, cat: 4, land: 'ดินแดนที่ 5 • หมู่บ้านแสงดาวและโซเชียล', palette: ['#FDF2F8', '#FCE7F3', '#FBCFE8'], sceneType: 'dance',
+              story: 'การเปลี่ยนชุดและท่าทางให้เข้ากับทุกกลุ่มในหมู่บ้านทำให้นักเดินทางเริ่มเหนื่อยล้า',
+              question: 'เธอรู้สึกเหนื่อยกับการต้องคอยรักษาน้ำใจหรือปรับตัวเข้าหาสังคมจนไม่มีเวลาเป็นตัวของตัวเองบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“เป็นตัวเองแบบนี้แหละสบายสุด!” แต่งตัวตามใจชอบและอยู่กับคนที่สบายใจ' },
+                  { val: 2, text: '“ปรับตัวตามสถานการณ์นิดหน่อย” รักษาน้ำใจคนอื่นบ้างแต่ยังมีพื้นที่ของตัวเอง' },
+                  { val: 4, text: '“เปลี่ยนชุดจนเหนื่อยแล้วนะ...” พยายามเอาใจทุกคนจนจำไม่ได้ว่าตัวเองชอบอะไร' },
+                  { val: 5, text: '“สูญเสียความเป็นตัวเองไปหมดแล้ว...” เหนื่อยล้ากับการฝืนปรับตัวเข้าหาสังคมทุกวัน' }
+              ] },
+            { id: 25, cat: 4, land: 'ดินแดนที่ 5 • หมู่บ้านแสงดาวและโซเชียล', palette: ['#FFF7ED', '#FFEDD5', '#FED7AA'], sceneType: 'wind',
+              story: 'เสียงสะท้อนในหุบเขาพัดพากระแสคำพูดจากผู้คนแปลกหน้าเข้ามาใกล้ตัว',
+              question: 'คำพูด ความคิดเห็น หรือดราม่าในโลกออนไลน์ส่งผลกระทบต่ออารมณ์และความมั่นใจของเธอได้ง่ายบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“ปล่อยให้ลมพัดผ่านไปนะเจ้าฟู” ไม่เก็บคำพูดหรือดราม่าออนไลน์มาบั่นทอนใจ' },
+                  { val: 2, text: '“แอบสะดุ้งนิดหน่อยแล้วก็ลืม” หวั่นไหวตามกระแสบ้างบางครั้งแต่ดึงใจกลับได้ไว' },
+                  { val: 4, text: '“ทำไมต้องพูดกันแรงขนาดนั้นนะ...” เก็บคำพูดในโลกออนไลน์มาคิดมากจนเสียความมั่นใจ' },
+                  { val: 5, text: '“พายุคำพูดทำร้ายใจเหลือเกิน...” ดราม่าและคอมเมนต์ทำให้อารมณ์ดิ่งหนักแทบทุกครั้ง' }
+              ] },
+
+            // Land 6: Domain 5 (26-30 -> 28, 29, 30 reverse scored)
+            { id: 26, cat: 5, land: 'ดินแดนที่ 6 • ประตูแสงเรืองรองแห่งอนาคต', palette: ['#FEFCE8', '#FEF9C3', '#FEF08A'], sceneType: 'path',
+              story: 'เบื้องหน้ามีเส้นทางแยกหลายสายทอดสู่ขอบฟ้า น้องหมาโกลเด้นหยุดยืนมองป้ายบอกทางด้วยความสงสัย',
+              question: 'เธอรู้สึกกังวลและสับสนกับอนาคตของตัวเอง ไม่แน่ใจว่าควรเลือกเรียนต่อหรือเดินไปทางไหนดีบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“ค่อยๆ สำรวจทีละเส้นทางก็น่าสนุกดีนะ” มองป้ายบอกทางด้วยความหวังและไม่กังวล' },
+                  { val: 2, text: '“ขอดูแผนที่ให้ชัดอีกนิดนะ” มีลังเลเรื่องเส้นทางข้างหน้าบ้างแต่ยังค่อยๆ คิดได้' },
+                  { val: 4, text: '“เลือกทางไหนดี กลัวเลือกผิดจัง...” ยืนสับสนหน้าทางแยกจนหัวใจเต้นรัวด้วยความกังวล' },
+                  { val: 5, text: '“มองไม่เห็นอนาคตของตัวเองเลย...” กลัวและสับสนกับทางข้างหน้าจนไม่กล้าก้าวเดิน' }
+              ] },
+            { id: 27, cat: 5, land: 'ดินแดนที่ 6 • ประตูแสงเรืองรองแห่งอนาคต', palette: ['#FFF7ED', '#FFEDD5', '#FED7AA'], sceneType: 'door',
+              story: 'หน้าประตูบานสุดท้าย น้องหมาโกลเด้นก้มมองเงาของตัวเองบนพื้นด้วยความประหม่า',
+              question: 'เธอมักรู้สึกว่าตัวเองยังไม่เก่งพอ และกลัวว่าจะทำให้ตัวเองหรือคนรอบข้างผิดหวังในอนาคตบ่อยแค่ไหน?',
+              choices: [
+                  { val: 1, text: '“เราก็เก่งในแบบของเราแล้วนะ” ยืนตัวตรงมองเงาตัวเองอย่างมั่นใจหน้าประตู' },
+                  { val: 2, text: '“ฝึกฝนเพิ่มอีกนิดก็พร้อมแล้ว” ประหม่าเล็กน้อยเวลาต้องพิสูจน์ตัวเอง' },
+                  { val: 4, text: '“กลัวทำให้ทุกคนผิดหวังจัง...” ก้มมองเงาตัวเองด้วยความรู้สึกว่ายังไม่เก่งพอสักที' },
+                  { val: 5, text: '“ฉันคงทำไม่ได้ดีหรอก...” หวาดกลัวความล้มเหลวและคิดว่าตัวเองไม่เก่งพอตลอดเวลา' }
+              ] },
+            { id: 28, cat: 5, reverse: true, land: 'ดินแดนที่ 6 • ประตูแสงเรืองรองแห่งอนาคต', palette: ['#ECFDF5', '#D1FAE5', '#A7F3D0'], sceneType: 'meadow',
+              story: 'แสงแดดอุ่นส่องลงบนรอยเท้าเล็กๆ ที่เดินผ่านมาไกลแสนไกล น้องหมาโกลเด้นกระดิกหางอย่างภูมิใจ',
+              question: 'เธอรู้สึกภูมิใจและเห็นคุณค่าในความพยายามของตัวเอง แม้ผลลัพธ์จะยังไม่ได้สมบูรณ์แบบทุกครั้งบ่อยแค่ไหน?',
+              choices: [
+                  { val: 5, text: '“เก่งมากเลยตัวเรา!” มองรอยเท้าที่ผ่านมาแล้วยิ้มภูมิใจในทุกความพยายามของตัวเองเสมอ' },
+                  { val: 4, text: '“เดินมาได้ไกลเหมือนกันนะเนี่ย” ชื่นชมความพยายามของตัวเองได้เป็นส่วนใหญ่' },
+                  { val: 2, text: '“ยังไม่ดีพอหรอกมั้ง...” ไม่ค่อยเห็นคุณค่าในรอยเท้าของตัวเองเท่าไหร่นัก' },
+                  { val: 1, text: '“ไม่เห็นมีอะไรน่าภูมิใจเลย...” มองข้ามความพยายามของตัวเองแทบทุกครั้ง' }
+              ] },
+            { id: 29, cat: 5, reverse: true, land: 'ดินแดนที่ 6 • ประตูแสงเรืองรองแห่งอนาคต', palette: ['#FEF3C7', '#FDE68A', '#FBBF24'], sceneType: 'lamp',
+              story: 'แสงตะเกียงสีทองส่องสว่างนำทางผ่านความมืด น้องหมาโกลเด้นก้าวเดินต่อไปอย่างมั่นคง',
+              question: 'เธอเชื่อมั่นว่าตนเองมีความสามารถที่จะค่อยๆ เรียนรู้และผ่านพ้นช่วงเวลาที่ยากลำบากไปได้บ่อยแค่ไหน?',
+              choices: [
+                  { val: 5, text: '“ถือตะเกียงแล้วเดินไปด้วยกันนะ!” เชื่อมั่นเต็มเปี่ยมว่าจะค่อยๆ ผ่านทุกอุปสรรคไปได้' },
+                  { val: 4, text: '“ค่อยๆ ก้าวไปเดี๋ยวก็สว่าง” เชื่อมั่นในตัวเองเป็นส่วนใหญ่แม้ทางจะมืดบ้าง' },
+                  { val: 2, text: '“จะผ่านไปได้จริงเหรอ...” ไม่ค่อยมั่นใจในความสามารถของตัวเองเวลาเจอเรื่องยาก' },
+                  { val: 1, text: '“ไม่มีทางผ่านไปได้แน่ๆ...” รู้สึกไร้หนทางและไม่เชื่อมั่นในตัวเองเลย' }
+              ] },
+            { id: 30, cat: 5, reverse: true, land: 'ดินแดนที่ 6 • ประตูแสงเรืองรองแห่งอนาคต', palette: ['#FFFBEB', '#FEF3C7', '#FDE047'], sceneType: 'golden_end',
+              story: 'ประตูบานสุดท้ายเปิดออก แสงสีทองสาดเต็มไปหมด น้องหมาโกลเด้นตัวฟูหันกลับมากระดิกหางต้อนรับเธออย่างอบอุ่น',
+              question: 'เธอมองเห็นข้อดีในตัวเองและรู้วิธีดูแลใจให้กลับมาสงบได้เมื่อเจอวันที่แย่บ่อยแค่ไหน?',
+              choices: [
+                  { val: 5, text: '“ขอบคุณนะเจ้าโกลเด้น!” โอบกอดน้องหมาท่ามกลางแสงสีทอง รู้วิธีฮีลใจตัวเองเสมอ' },
+                  { val: 4, text: '“พักกอดเจ้าฟูสักพักใจก็สงบแล้ว” รู้วิธีดูแลใจและเห็นข้อดีในตัวเองเป็นส่วนใหญ่' },
+                  { val: 2, text: '“ไม่รู้จะปลอบใจตัวเองยังไงดี...” มักจมอยู่กับวันที่แย่และมองไม่ค่อยเห็นข้อดีของตัวเอง' },
+                  { val: 1, text: '“ดูแลใจตัวเองไม่เป็นเลย...” มองไม่เห็นข้อดีในตัวเองและจมดิ่งทุกครั้งที่เจอเรื่องแย่' }
+              ] }
+        ];
+
+        const LIKERT_CHOICES = [
+            { val: 1, text: '1 • ไม่เคยเลย (ใจยังสบายดีมาก)' },
+            { val: 2, text: '2 • นานๆ ครั้ง (เกิดขึ้นเล็กน้อย)' },
+            { val: 3, text: '3 • บางครั้ง (เริ่มรู้สึกบ้างในบางวัน)' },
+            { val: 4, text: '4 • บ่อยครั้ง (รู้สึกค่อนข้างชัดเจน)' },
+            { val: 5, text: '5 • เป็นประจำ (เกิดขึ้นเกือบทุกวัน)' }
+        ];
+
+        // 3. 12 ADOLESCENT MOODS
+        const MOOD_LIST_12 = [
+            { id: 'energetic', emoji: '🤩', label: 'สดใสมีพลัง', score: 95, category: 'positive' },
+            { id: 'proud', emoji: '🥳', label: 'ภูมิใจในตัวเอง', score: 90, category: 'positive' },
+            { id: 'calm', emoji: '😌', label: 'สงบผ่อนคลาย', score: 82, category: 'positive' },
+            { id: 'neutral', emoji: '😐', label: 'เฉยๆ เรื่อยๆ', score: 62, category: 'neutral' },
+            { id: 'sleepy', emoji: '🥱', label: 'ง่วงอ่อนเพลีย', score: 48, category: 'tired' },
+            { id: 'tired_work', emoji: '😮‍💨', label: 'เหนื่อยล้าจากงาน', score: 40, category: 'tired' },
+            { id: 'anxious', emoji: '😰', label: 'วิตกกังวลกดดัน', score: 35, category: 'stressed' },
+            { id: 'irritable', emoji: '😤', label: 'หงุดหงิดง่าย', score: 38, category: 'stressed' },
+            { id: 'lonely', emoji: '🥺', label: 'โดดเดี่ยวน้อยใจ', score: 34, category: 'sad' },
+            { id: 'empty', emoji: '😶‍🌫️', label: 'ว่างเปล่าหมดไฟ', score: 28, category: 'sad' },
+            { id: 'discouraged', emoji: '😔', label: 'ท้อแท้เศร้าใจ', score: 26, category: 'sad' },
+            { id: 'overwhelmed', emoji: '🤯', label: 'เครียดหนัก', score: 20, category: 'stressed' }
+        ];
+
+        // 4. 8 PRESET BRAIN BREAK QUESTS
+        const PRESET_QUESTS = [
+            { id: 'pq1', title: 'พักสายตาจากหน้าจอ 20 วินาที (กฎ 20-20-20)', icon: '👀', done: false, custom: false },
+            { id: 'pq2', title: 'ดื่มน้ำเปล่าเย็นๆ 1 แก้วใหญ่เติมความสดชื่น', icon: '💧', done: false, custom: false },
+            { id: 'pq3', title: 'ลุกเดินยืดเส้นยืดสาย บ่า คอ ไหล่ 5 นาที', icon: '🧘', done: false, custom: false },
+            { id: 'pq4', title: 'ฟังเพลงโปรดที่ช่วยให้ใจผ่อนคลาย 1 เพลง', icon: '🎧', done: false, custom: false },
+            { id: 'pq5', title: 'ฝึกหายใจลึกๆ แบบ 4-7-8 จำนวน 4 รอบ', icon: '🌬️', done: false, custom: false },
+            { id: 'pq6', title: 'จัดเก็บโต๊ะอ่านหนังสือให้โล่งสบายตา', icon: '🧹', done: false, custom: false },
+            { id: 'pq7', title: 'มองออกไปนอกหน้าต่างชมท้องฟ้าหรือต้นไม้', icon: '🌿', done: false, custom: false },
+            { id: 'pq8', title: 'วางมือถือพักโซเชียล 15 นาทีโดยไม่เช็กแจ้งเตือน', icon: '📵', done: false, custom: false }
+        ];
+
+        // Global State
+        let state = loadState();
+        let currentSceneIdx = 0;
+        let storyAnswers = {};
+        let selectedMood = MOOD_LIST_12[0];
+        let selectedCalendarDay = null;
+        let grainPatternCanvas = null;
+
+        let chartRadar = null;
+        let chartOverviewTrend = null;
+        let chartPersMood = null;
+        let chartPersStudy = null;
+        let chartPersTrend = null;
+
+        function getTodayDateISO() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (!parsed.quests || !Array.isArray(parsed.quests)) parsed.quests = JSON.parse(JSON.stringify(PRESET_QUESTS));
+                    if (!parsed.calendarRecords) parsed.calendarRecords = {};
+                    if (!parsed.assessmentHistory) parsed.assessmentHistory = [];
+                    return parsed;
+                }
+            } catch (e) {}
+
+            return {
+                hasCompletedInitial: false,
+                dailyFlame: 0,
+                streakDays: 0,
+                missedDays: 0,
+                todayCountedForStreak: false,
+                latestAssessment: null,
+                assessmentHistory: [],
+                quests: JSON.parse(JSON.stringify(PRESET_QUESTS)),
+                healthLogs: [
+                    { id: 'h0', dateStr: 'เมื่อวานนี้', sleep: 7.5, water: 7, focus: 4, stress: 2 }
+                ],
+                moodLogs: [
+                    {
+                        id: 'm0',
+                        dateStr: 'เมื่อวานนี้',
+                        emoji: '😌',
+                        label: 'สงบผ่อนคลาย',
+                        score: 82,
+                        tasks: 2,
+                        contexts: ['🌿 ได้พักเต็มที่'],
+                        note: 'ทำการบ้านเสร็จไวและได้ฟังเพลงพักผ่อนก่อนนอน'
+                    }
+                ],
+                weeklyTrend: [
+                    { day: 'จ.', emoji: '😌', mood: 75, flame: 50 },
+                    { day: 'อ.', emoji: '😐', mood: 62, flame: 65 },
+                    { day: 'พ.', emoji: '😮‍💨', mood: 48, flame: 50 },
+                    { day: 'พฤ.', emoji: '😰', mood: 45, flame: 50 },
+                    { day: 'ศ.', emoji: '🤩', mood: 85, flame: 80 },
+                    { day: 'ส.', emoji: '🥳', mood: 90, flame: 90 },
+                    { day: 'อา.', emoji: '😌', mood: 82, flame: 0 }
+                ],
+                calendarRecords: {}
+            };
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {}
+        }
+
+        // -------------------- DUAL-FLAME MECHANIC --------------------
+        function addDailyFlame(amount, toastMessage) {
+            state.dailyFlame = Math.min(100, Math.max(0, (state.dailyFlame || 0) + amount));
+            state.missedDays = 0;
+
+            // Reach 50% threshold -> light/increment Streak Flame for today
+            if (state.dailyFlame >= 50 && !state.todayCountedForStreak) {
+                state.streakDays = (state.streakDays || 0) + 1;
+                state.todayCountedForStreak = true;
+            }
+
+            if (state.weeklyTrend && state.weeklyTrend.length > 0) {
+                state.weeklyTrend[state.weeklyTrend.length - 1].flame = state.dailyFlame;
+            }
+
+            saveState();
+            renderDualFlames();
+            renderOverviewTrendChart();
+            if (toastMessage) showToast(toastMessage);
+        }
+
+        function simulateNextDay() {
+            if (state.dailyFlame < 50) {
+                state.missedDays = (state.missedDays || 0) + 1;
+            } else {
+                state.missedDays = 0;
+            }
+            state.dailyFlame = 0;
+            state.todayCountedForStreak = false;
+
+            if (state.missedDays >= 2) {
+                state.streakDays = 0;
+                showToast('ขาดเติมไฟถึง 50% ติดต่อกัน 2 วัน! เปลวไฟทั้ง 2 ดวงดับลงแล้ว 💨');
+            } else {
+                showToast('ขึ้นวันใหม่แล้ว! ไฟประจำวันรีเซ็ตเป็น 0% (เติมให้ถึง 50% เพื่อรักษาไฟต่อเนื่อง) ☀️');
+            }
+            saveState();
+            renderDualFlames();
+        }
+
+        function simulateAddStreakDays(days) {
+            if (state.dailyFlame < 50) {
+                state.dailyFlame = 50;
+            }
+            state.todayCountedForStreak = true;
+            state.missedDays = 0;
+            state.streakDays = (state.streakDays || 0) + days;
+            saveState();
+            renderDualFlames();
+            showToast(`เลี้ยงไฟต่อเนื่องเพิ่ม +${days} วัน (รวม ${state.streakDays} วัน) สีเปลวไฟอัปเกรดแล้ว! ✨`);
+        }
+
+        function simulateMissTwoDays() {
+            state.dailyFlame = 0;
+            state.streakDays = 0;
+            state.missedDays = 2;
+            state.todayCountedForStreak = false;
+            saveState();
+            renderDualFlames();
+            showToast('จำลองขาดดูแล 2 วันติดต่อกัน: ไฟประจำวันและไฟที่เลี้ยงไว้ดับลงทั้งหมด 💨');
+        }
+
+        // Cute Teardrop Flame Mascot SVG Builder (Flame 1: Daily Flame)
+        function buildDailyFlameMascotSvg(pct) {
+            if (pct <= 0) {
+                return `
+                    <svg viewBox="0 0 100 115" class="w-24 h-28 overflow-visible">
+                        <path d="M44 36 C38 26, 52 18, 46 8" stroke="#94A3B8" stroke-width="3" stroke-linecap="round" fill="none" class="anim-smoke"/>
+                        <path d="M58 40 C64 30, 50 22, 56 12" stroke="#CBD5E1" stroke-width="2.5" stroke-linecap="round" fill="none" class="anim-smoke"/>
+                        <path d="M50 32 C66 52, 78 68, 73 90 C68 104, 58 110, 50 110 C42 110, 32 104, 27 90 C22 68, 34 52, 50 32 Z" fill="#CBD5E1"/>
+                        <path d="M36 78 Q41 82 46 78" stroke="#475569" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                        <path d="M54 78 Q59 82 64 78" stroke="#475569" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                        <text x="68" y="54" font-size="11" font-weight="bold" fill="#64748B">zZ</text>
+                    </svg>
+                `;
+            }
+
+            const isGoalMet = pct >= 50;
+            const outerColor = pct >= 100 ? '#F97316' : isGoalMet ? '#FB923C' : '#FDBA74';
+            const innerColor = isGoalMet ? '#FEF08A' : '#FFFBEB';
+
+            return `
+                <svg viewBox="0 0 100 115" class="w-24 h-28 anim-flame overflow-visible">
+                    <!-- Tiny Cute Arms -->
+                    <path d="M28 68 Q14 60 18 50" stroke="${outerColor}" stroke-width="5" stroke-linecap="round" fill="none" class="anim-arm-l"/>
+                    <path d="M72 68 Q86 60 82 50" stroke="${outerColor}" stroke-width="5" stroke-linecap="round" fill="none" class="anim-arm-r"/>
+                    <!-- Pointed Teardrop Flame Body -->
+                    <path d="M50 10 C68 35, 84 56, 78 86 C73 103, 60 110, 50 110 C40 110, 27 103, 22 86 C16 56, 32 35, 50 10 Z" fill="${outerColor}"/>
+                    <path d="M50 40 C60 56, 68 69, 64 88 C61 99, 55 104, 50 104 C45 104, 39 99, 36 88 C32 69, 40 56, 50 40 Z" fill="${innerColor}"/>
+                    <!-- Cute Eyes & Cheeks -->
+                    ${isGoalMet ? `
+                        <path d="M37 74 Q41 69 45 74" stroke="#1E1B2E" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+                        <path d="M55 74 Q59 69 63 74" stroke="#1E1B2E" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+                    ` : `
+                        <circle cx="41" cy="73" r="3.2" fill="#1E1B2E"/>
+                        <circle cx="59" cy="73" r="3.2" fill="#1E1B2E"/>
+                        <circle cx="42" cy="72" r="1" fill="#FFFFFF"/>
+                        <circle cx="60" cy="72" r="1" fill="#FFFFFF"/>
+                    `}
+                    <ellipse cx="34" cy="79" rx="3.5" ry="2" fill="#FB7185" opacity="0.7"/>
+                    <ellipse cx="66" cy="79" rx="3.5" ry="2" fill="#FB7185" opacity="0.7"/>
+                    <path d="M45 81 Q50 86 55 81" stroke="#1E1B2E" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+                </svg>
+            `;
+        }
+
+        // Cute Teardrop Flame Mascot SVG Builder (Flame 2: Streak Flame with Scarf & Accessories)
+        function buildStreakMascotSvg(days) {
+            if (days <= 0) {
+                return `
+                    <svg viewBox="0 0 100 115" class="w-24 h-28 overflow-visible">
+                        <path d="M50 32 C66 52, 78 68, 73 90 C68 104, 58 110, 50 110 C42 110, 32 104, 27 90 C22 68, 34 52, 50 32 Z" fill="#CBD5E1"/>
+                        <!-- Unlit Yellow Scarf -->
+                        <path d="M31 85 Q50 93 69 85 L67 92 Q50 99 33 92 Z" fill="#FDE68A"/>
+                        <circle cx="41" cy="72" r="2.8" fill="#475569"/>
+                        <circle cx="59" cy="72" r="2.8" fill="#475569"/>
+                        <path d="M45 81 Q50 77 55 81" stroke="#475569" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+                    </svg>
+                `;
+            }
+
+            let outerColor = '#F97316'; // Day 1-2: Orange
+            let innerColor = '#FEF08A';
+            let accessorySvg = '';
+
+            if (days >= 30) {
+                outerColor = '#F43F5E'; // 30+: Rose Gold
+                innerColor = '#FFE4E6';
+                accessorySvg = `
+                    <!-- Golden Crown -->
+                    <path d="M36 22 L40 10 L50 18 L60 10 L64 22 Z" fill="#FACC15" stroke="#CA8A04" stroke-width="1.5"/>
+                    <circle cx="50" cy="14" r="2" fill="#F43F5E"/>
+                `;
+            } else if (days >= 14) {
+                outerColor = '#9333EA'; // 14-29: Amethyst Purple
+                innerColor = '#F3E8FF';
+                accessorySvg = `
+                    <!-- Crystal Crown -->
+                    <path d="M38 22 L43 11 L50 18 L57 11 L62 22 Z" fill="#38BDF8" stroke="#0284C7" stroke-width="1.5"/>
+                `;
+            } else if (days >= 7) {
+                outerColor = '#0EA5E9'; // 7-13: Sky Blue
+                innerColor = '#E0F2FE';
+                accessorySvg = `
+                    <!-- Angel Wings -->
+                    <path d="M24 64 C8 54, 6 74, 22 78 Z" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="1.5"/>
+                    <path d="M76 64 C92 54, 94 74, 78 78 Z" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="1.5"/>
+                `;
+            } else if (days >= 3) {
+                outerColor = '#EAB308'; // 3-6: Golden Yellow
+                innerColor = '#FEF9C3';
+                accessorySvg = `
+                    <!-- Blue Star Hat -->
+                    <path d="M36 24 L50 6 L64 24 Z" fill="#3B82F6"/>
+                    <circle cx="50" cy="6" r="3" fill="#FACC15"/>
+                `;
+            }
+
+            return `
+                <svg viewBox="0 0 100 115" class="w-24 h-28 anim-flame overflow-visible">
+                    ${accessorySvg}
+                    <!-- Tiny Cute Arms -->
+                    <path d="M27 66 Q13 58 17 48" stroke="${outerColor}" stroke-width="5" stroke-linecap="round" fill="none" class="anim-arm-l"/>
+                    <path d="M73 66 Q87 58 83 48" stroke="${outerColor}" stroke-width="5" stroke-linecap="round" fill="none" class="anim-arm-r"/>
+                    <!-- Pointed Teardrop Flame Body -->
+                    <path d="M50 12 C68 36, 84 56, 78 86 C73 103, 60 110, 50 110 C40 110, 27 103, 22 86 C16 56, 32 36, 50 12 Z" fill="${outerColor}"/>
+                    <path d="M50 40 C60 56, 68 69, 64 88 C61 99, 55 104, 50 104 C45 104, 39 99, 36 88 C32 69, 40 56, 50 40 Z" fill="${innerColor}"/>
+                    <!-- Signature Yellow Scarf -->
+                    <path d="M28 84 Q50 93 72 84 L70 91 Q50 99 30 91 Z" fill="#FACC15" stroke="#EAB308" stroke-width="1"/>
+                    <path d="M58 89 L64 103 L56 105 L52 91 Z" fill="#FACC15" stroke="#EAB308" stroke-width="1"/>
+                    <!-- Happy Face -->
+                    <path d="M37 71 Q41 66 45 71" stroke="#1E1B2E" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+                    <path d="M55 71 Q59 66 63 71" stroke="#1E1B2E" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+                    <ellipse cx="34" cy="76" rx="3.5" ry="2" fill="#FB7185" opacity="0.75"/>
+                    <ellipse cx="66" cy="76" rx="3.5" ry="2" fill="#FB7185" opacity="0.75"/>
+                    <path d="M45 78 Q50 83 55 78" stroke="#1E1B2E" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+                </svg>
+            `;
+        }
+
+        function renderDualFlames() {
+            const daily = state.dailyFlame || 0;
+            const days = state.streakDays || 0;
+
+            document.getElementById('daily-flame-pct').textContent = `${daily}%`;
+            document.getElementById('daily-flame-bar').style.width = `${daily}%`;
+            document.getElementById('daily-mascot-box').innerHTML = buildDailyFlameMascotSvg(daily);
+
+            const badge = document.getElementById('daily-flame-badge');
+            const desc1 = document.getElementById('daily-flame-desc');
+            if (daily >= 50) {
+                badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800';
+                badge.textContent = `${daily}% • ผ่านเกณฑ์ 50% ✓`;
+                desc1.textContent = 'ยอดเยี่ยม! วันนี้เติมไฟถึงเป้าหมาย 50% แล้ว น้องไฟต่อเนื่องของคุณสว่างไสวปลอดภัย';
+            } else {
+                badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800';
+                badge.textContent = `${daily}% / เป้าหมาย 50%`;
+                desc1.textContent = `ต้องการอีก ${50 - daily}% เพื่อถึงเป้าหมายขั้นต่ำ 50% ของวันนี้`;
+            }
+
+            document.getElementById('streak-days-pill').textContent = `วันที่ ${days}`;
+            document.getElementById('streak-mascot-box').innerHTML = buildStreakMascotSvg(days);
+
+            const title2 = document.getElementById('streak-stage-title');
+            const desc2 = document.getElementById('streak-flame-desc');
+            if (days <= 0) {
+                title2.textContent = 'น้องไฟรอจุดประกาย (วันที่ 0)';
+                desc2.textContent = 'เติมไฟประจำวันให้ถึง 50% เพื่อจุดน้องไฟวันที่ 1 (สีส้ม + ผ้าพันคอสีเหลือง) • หากขาดดูแล 2 วันติดต่อกัน ไฟทั้ง 2 ดวงจะดับลง';
+            } else if (days <= 2) {
+                title2.textContent = `น้องไฟสีส้มอบอุ่น (วันที่ ${days})`;
+                desc2.textContent = 'น้องไฟสวมผ้าพันคอสีเหลืองแล้ว! ดูแลต่อเนื่องให้ครบ 3 วันเพื่ออัปเกรดเป็นสีเหลืองทอง + หมวกดาว';
+            } else if (days <= 6) {
+                title2.textContent = `น้องไฟสีเหลืองทอง (วันที่ ${days})`;
+                desc2.textContent = 'จังหวะใจมั่นคงขึ้นมาก! น้องไฟสวมหมวกดาวสีฟ้าแล้ว สะสมครบ 7 วันเพื่อปลดล็อกสีฟ้าคราม + ปีกนางฟ้า';
+            } else if (days <= 13) {
+                title2.textContent = `น้องไฟสีฟ้าคราม (วันที่ ${days})`;
+                desc2.textContent = 'พลังใจสงบและแข็งแกร่ง! น้องไฟมีปีกนางฟ้าแล้ว สะสมครบ 14 วันเพื่อปลดล็อกสีม่วงอเมทิสต์ + มงกุฎคริสตัล';
+            } else if (days <= 29) {
+                title2.textContent = `น้องไฟสีม่วงอเมทิสต์ (วันที่ ${days})`;
+                desc2.textContent = 'ความเข้าใจตัวเองอย่างลึกซึ้ง! น้องไฟสวมมงกุฎคริสตัลแล้ว สะสมครบ 30 วันเพื่อปลดล็อกสีชมพูโรสโกลด์';
+            } else {
+                title2.textContent = `น้องไฟชมพูโรสโกลด์ (วันที่ ${days})`;
+                desc2.textContent = 'สุดยอดแห่งการรักและดูแลหัวใจตัวเอง! น้องไฟสวมมงกุฎทองคำเปล่งประกาย';
+            }
+        }
+
+        // -------------------- SOFT CRAYON & PASTEL WATERCOLOR CANVAS ART --------------------
+        function getCrayonGrainPattern(ctx) {
+            if (!grainPatternCanvas) {
+                grainPatternCanvas = document.createElement('canvas');
+                grainPatternCanvas.width = 96;
+                grainPatternCanvas.height = 96;
+                const gctx = grainPatternCanvas.getContext('2d');
+                const imgData = gctx.createImageData(96, 96);
+                for (let i = 0; i < imgData.data.length; i += 4) {
+                    const v = Math.random() > 0.5 ? 255 : 225;
+                    imgData.data[i] = v;
+                    imgData.data[i + 1] = v;
+                    imgData.data[i + 2] = v;
+                    imgData.data[i + 3] = Math.floor(Math.random() * 16);
+                }
+                gctx.putImageData(imgData, 0, 0);
+            }
+            return ctx.createPattern(grainPatternCanvas, 'repeat');
+        }
+
+        function wrapCanvasText(ctx, text, maxWidth) {
+            const words = text.split(' ');
+            const lines = [];
+            let current = '';
+            words.forEach(w => {
+                const test = current ? current + ' ' + w : w;
+                if (ctx.measureText(test).width > maxWidth && current) {
+                    lines.push(current);
+                    current = w;
+                } else {
+                    current = test;
+                }
+            });
+            if (current) lines.push(current);
+            return lines;
+        }
+
+        function drawSoftCrayonStoryScene(scene) {
+            const canvas = document.getElementById('storyCanvas');
+            if (!canvas) return;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const W = 640;
+            const H = 400;
+            canvas.width = W * dpr;
+            canvas.height = H * dpr;
+
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+
+            // 1. Soft Pastel Watercolor Background
+            const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+            bgGrad.addColorStop(0, scene.palette[0]);
+            bgGrad.addColorStop(0.55, scene.palette[1]);
+            bgGrad.addColorStop(1, scene.palette[2]);
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, W, H);
+
+            // Soft Watercolor Blobs (No hard edges)
+            ctx.save();
+            ctx.filter = 'blur(26px)';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+            ctx.beginPath();
+            ctx.arc(160, 110, 110, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(254, 240, 138, 0.45)';
+            ctx.beginPath();
+            ctx.arc(480, 130, 120, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // 2. Scene-specific Soft Props (No hard outlines)
+            ctx.save();
+            ctx.filter = 'blur(3px)';
+            if (scene.sceneType === 'books') {
+                // Soft Pastel Stacks of Books & Floating Study Notes
+                const colors = ['#FDBA74', '#C4B5FD', '#93C5FD', '#F9A8D4'];
+                for (let b = 0; b < 4; b++) {
+                    ctx.fillStyle = colors[b];
+                    ctx.beginPath();
+                    ctx.roundRect(110 + (b % 2) * 8, 175 - b * 22, 115, 20, 8);
+                    ctx.fill();
+                }
+                for (let b = 0; b < 3; b++) {
+                    ctx.fillStyle = colors[(b + 1) % 4];
+                    ctx.beginPath();
+                    ctx.roundRect(420, 180 - b * 22, 105, 20, 8);
+                    ctx.fill();
+                }
+                // Floating Crayon Paper Pages & Pencil
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+                ctx.beginPath();
+                ctx.roundRect(185, 62, 34, 24, 5);
+                ctx.roundRect(435, 72, 30, 22, 5);
+                ctx.fill();
+                ctx.fillStyle = 'rgba(251, 146, 60, 0.65)';
+                ctx.beginPath();
+                ctx.roundRect(465, 112, 42, 8, 4);
+                ctx.fill();
+            } else if (scene.sceneType === 'door' || scene.sceneType === 'golden_end') {
+                // Soft Wooden/Golden Door with Warm Light Beams & Stepping Stones
+                ctx.fillStyle = scene.sceneType === 'golden_end' ? 'rgba(250, 204, 21, 0.55)' : 'rgba(180, 145, 110, 0.42)';
+                ctx.beginPath();
+                ctx.roundRect(275, 55, 90, 145, 16);
+                ctx.fill();
+                // Arch Frame & Glowing Doorknob
+                ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+                ctx.beginPath();
+                ctx.arc(346, 130, 6, 0, Math.PI * 2);
+                ctx.fill();
+                // Potted Flowers & Hanging Photo Frames
+                ctx.fillStyle = 'rgba(134, 239, 172, 0.65)';
+                ctx.beginPath();
+                ctx.arc(235, 178, 18, 0, Math.PI * 2);
+                ctx.arc(405, 178, 18, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = 'rgba(244, 114, 182, 0.65)';
+                ctx.beginPath();
+                ctx.arc(232, 168, 6, 0, Math.PI * 2);
+                ctx.arc(408, 168, 6, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (scene.sceneType === 'lamp') {
+                // Warm Glowing Lamp & Open Notebook
+                const lampGlow = ctx.createRadialGradient(210, 105, 8, 210, 105, 95);
+                lampGlow.addColorStop(0, 'rgba(254, 240, 138, 0.9)');
+                lampGlow.addColorStop(1, 'rgba(254, 240, 138, 0)');
+                ctx.fillStyle = lampGlow;
+                ctx.beginPath();
+                ctx.arc(210, 105, 95, 0, Math.PI * 2);
+                ctx.fill();
+                // Lamp Shade & Stand
+                ctx.fillStyle = 'rgba(251, 191, 36, 0.72)';
+                ctx.beginPath();
+                ctx.roundRect(190, 88, 40, 26, 10);
+                ctx.fill();
+                ctx.fillStyle = 'rgba(180, 145, 110, 0.55)';
+                ctx.beginPath();
+                ctx.roundRect(206, 114, 8, 48, 4);
+                ctx.fill();
+                // Open Notebook on Ground
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                ctx.beginPath();
+                ctx.roundRect(175, 164, 70, 18, 6);
+                ctx.fill();
+            } else if (scene.sceneType === 'stars') {
+                // Crescent Moon & Soft Crayon Stars
+                ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+                ctx.beginPath();
+                ctx.arc(155, 72, 22, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = 'rgba(250, 204, 21, 0.7)';
+                [[240, 62, 10], [490, 65, 14], [430, 115, 9], [190, 120, 8], [395, 58, 7]].forEach(([sx, sy, sr]) => {
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                // Quiet Rippling Pond
+                ctx.fillStyle = 'rgba(147, 197, 253, 0.45)';
+                ctx.beginPath();
+                ctx.ellipse(455, 185, 75, 16, 0, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (scene.sceneType === 'campfire') {
+                // Soft Warm Campfire, Logs & Hearth Cushion
+                const fireGlow = ctx.createRadialGradient(420, 165, 6, 420, 165, 65);
+                fireGlow.addColorStop(0, 'rgba(249, 115, 22, 0.75)');
+                fireGlow.addColorStop(1, 'rgba(249, 115, 22, 0)');
+                ctx.fillStyle = fireGlow;
+                ctx.beginPath();
+                ctx.arc(420, 165, 65, 0, Math.PI * 2);
+                ctx.fill();
+                // Flame Teardrop & Wooden Logs
+                ctx.fillStyle = 'rgba(249, 115, 22, 0.8)';
+                ctx.beginPath();
+                ctx.arc(420, 162, 16, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = 'rgba(146, 64, 14, 0.55)';
+                ctx.beginPath();
+                ctx.roundRect(396, 174, 48, 10, 5);
+                ctx.fill();
+            } else if (scene.sceneType === 'wind') {
+                // Swirling Pastel Wind Gusts, Clouds & Flying Leaves/Papers
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+                ctx.lineWidth = 5;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(110, 88);
+                ctx.quadraticCurveTo(210, 62, 310, 92);
+                ctx.moveTo(350, 74);
+                ctx.quadraticCurveTo(445, 50, 535, 84);
+                ctx.stroke();
+                // Floating Crayon Leaves & Papers
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                ctx.beginPath();
+                ctx.roundRect(165, 112, 28, 20, 4);
+                ctx.roundRect(450, 102, 26, 18, 4);
+                ctx.fill();
+                ctx.fillStyle = 'rgba(134, 239, 172, 0.75)';
+                ctx.beginPath();
+                ctx.ellipse(230, 125, 11, 6, 0.4, 0, Math.PI * 2);
+                ctx.ellipse(415, 130, 10, 5, -0.5, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (scene.sceneType === 'path') {
+                // Winding Trail & Wooden Signpost
+                ctx.fillStyle = 'rgba(253, 230, 138, 0.6)';
+                ctx.beginPath();
+                ctx.ellipse(320, 195, 195, 26, 0, 0, Math.PI * 2);
+                ctx.fill();
+                // Wooden Signpost on Right
+                ctx.fillStyle = 'rgba(180, 145, 110, 0.55)';
+                ctx.beginPath();
+                ctx.roundRect(445, 102, 8, 76, 4);
+                ctx.roundRect(418, 110, 64, 16, 6);
+                ctx.roundRect(422, 132, 56, 15, 6);
+                ctx.fill();
+                // Distant Soft Hills
+                ctx.fillStyle = 'rgba(167, 243, 208, 0.5)';
+                ctx.beginPath();
+                ctx.arc(170, 175, 65, Math.PI, 0);
+                ctx.arc(480, 175, 75, Math.PI, 0);
+                ctx.fill();
+            } else if (scene.sceneType === 'meadow') {
+                // Lush Pastel Meadow Hills, Trees & Wildflowers
+                ctx.fillStyle = 'rgba(134, 239, 172, 0.55)';
+                ctx.beginPath();
+                ctx.ellipse(210, 185, 140, 32, 0, 0, Math.PI * 2);
+                ctx.ellipse(440, 185, 150, 34, 0, 0, Math.PI * 2);
+                ctx.fill();
+                // Soft Tree Canopy
+                ctx.fillStyle = 'rgba(74, 222, 128, 0.45)';
+                ctx.beginPath();
+                ctx.arc(145, 115, 42, 0, Math.PI * 2);
+                ctx.arc(180, 125, 34, 0, Math.PI * 2);
+                ctx.fill();
+                // Pastel Wildflowers
+                const flowerColors = ['#F9A8D4', '#FDE047', '#C4B5FD', '#93C5FD'];
+                [[215, 175], [245, 185], [395, 178], [430, 188], [465, 174]].forEach(([fx, fy], idx) => {
+                    ctx.fillStyle = flowerColors[idx % flowerColors.length];
+                    ctx.beginPath();
+                    ctx.arc(fx, fy, 7, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            } else if (scene.sceneType === 'echo') {
+                // Mirror Lake & Concentric Water Ripples
+                ctx.fillStyle = 'rgba(125, 211, 252, 0.5)';
+                ctx.beginPath();
+                ctx.ellipse(320, 188, 220, 32, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.ellipse(220, 186, 36, 7, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.ellipse(425, 190, 44, 8, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            } else if (scene.sceneType === 'dance') {
+                // Warm Spotlight Beams, Festive Bunting & Floating Music Notes
+                ctx.fillStyle = 'rgba(254, 240, 138, 0.45)';
+                ctx.beginPath();
+                ctx.moveTo(210, 30);
+                ctx.lineTo(145, 190);
+                ctx.lineTo(275, 190);
+                ctx.closePath();
+                ctx.fill();
+                // Festive Lanterns / Orbs
+                const lanternCols = ['#F472B6', '#FBBF24', '#A78BFA', '#38BDF8'];
+                [[150, 68], [230, 58], [410, 58], [490, 68]].forEach(([lx, ly], idx) => {
+                    ctx.fillStyle = lanternCols[idx];
+                    ctx.beginPath();
+                    ctx.arc(lx, ly, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+            ctx.restore();
+
+            // 3. Soft Meadow Ground Patch
+            ctx.save();
+            ctx.filter = 'blur(6px)';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.52)';
+            ctx.beginPath();
+            ctx.ellipse(320, 205, 145, 28, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // 4. Golden Fluffy Dog Silhouette (Soft Crayon & Glowing Aura, No Hard Borders)
+            const dogX = 320;
+            const dogY = 165;
+            ctx.save();
+            // Warm Golden Glow behind Dog
+            const aura = ctx.createRadialGradient(dogX, dogY - 10, 10, dogX, dogY - 10, 78);
+            aura.addColorStop(0, 'rgba(251, 191, 36, 0.75)');
+            aura.addColorStop(1, 'rgba(251, 191, 36, 0)');
+            ctx.fillStyle = aura;
+            ctx.beginPath();
+            ctx.arc(dogX, dogY - 10, 78, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Soft Fluffy Dog Silhouette (No hard stroke)
+            ctx.filter = 'blur(1.5px)';
+            ctx.fillStyle = '#F59E0B';
+            // Wagging Fluffy Tail
+            ctx.beginPath();
+            ctx.ellipse(dogX - 34, dogY - 8, 18, 8, -0.65, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.45)';
+            ctx.beginPath();
+            ctx.ellipse(dogX - 38, dogY - 16, 16, 7, -0.95, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Fluffy Body
+            ctx.fillStyle = '#FBBF24';
+            ctx.beginPath();
+            ctx.ellipse(dogX - 4, dogY + 4, 28, 22, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Fluffy Head & Floppy Golden Ears
+            ctx.beginPath();
+            ctx.arc(dogX + 12, dogY - 22, 20, 0, Math.PI * 2);
+            ctx.fill();
+            // Floppy Ear
+            ctx.fillStyle = '#F59E0B';
+            ctx.beginPath();
+            ctx.ellipse(dogX + 2, dogY - 18, 8, 15, 0.25, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // 5. Crayon Paper Grain Overlay
+            const grain = getCrayonGrainPattern(ctx);
+            if (grain) {
+                ctx.fillStyle = grain;
+                ctx.fillRect(0, 0, W, H);
+            }
+
+            // 6. Soft Readability Gradient & Story Text Overlay directly on Canvas
+            const textOverlay = ctx.createLinearGradient(0, 215, 0, H);
+            textOverlay.addColorStop(0, 'rgba(255, 253, 249, 0)');
+            textOverlay.addColorStop(0.28, 'rgba(255, 253, 249, 0.88)');
+            textOverlay.addColorStop(1, 'rgba(255, 253, 249, 0.96)');
+            ctx.fillStyle = textOverlay;
+            ctx.fillRect(0, 215, W, H - 215);
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#334155';
+            ctx.font = '500 15px "Prompt", "Sarabun", sans-serif';
+            const storyLines = wrapCanvasText(ctx, scene.story, W - 76);
+            storyLines.slice(0, 3).forEach((line, idx) => {
+                ctx.fillText(line, W / 2, 268 + idx * 22);
+            });
+
+            ctx.fillStyle = '#1E1B2E';
+            ctx.font = '700 16px "Prompt", "Sarabun", sans-serif';
+            const qLines = wrapCanvasText(ctx, scene.question, W - 64);
+            qLines.slice(0, 2).forEach((line, idx) => {
+                ctx.fillText(line, W / 2, 344 + idx * 23);
+            });
+        }
+
+        // -------------------- STAGE 1: STORYBOOK CONTROLLER --------------------
+        function openAssessmentStage() {
+            document.getElementById('stage-assessment').classList.remove('hidden');
+            document.getElementById('stage-result').classList.add('hidden');
+            document.getElementById('stage-dashboard').classList.add('hidden');
+            renderCurrentStoryScene();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderCurrentStoryScene() {
+            const scene = STORY_SCENES[currentSceneIdx];
+            if (!scene) return;
+
+            const pct = Math.round(((currentSceneIdx + 1) / STORY_SCENES.length) * 100);
+            document.getElementById('story-land-badge').textContent = scene.land;
+            document.getElementById('story-progress-text').textContent = `ฉากที่ ${currentSceneIdx + 1} / ${STORY_SCENES.length}`;
+            document.getElementById('story-progress-bar').style.width = `${pct}%`;
+
+            drawSoftCrayonStoryScene(scene);
+
+            const chosenVal = storyAnswers[scene.id];
+            const choicesBox = document.getElementById('story-choices-box');
+            choicesBox.innerHTML = scene.choices.map(opt => {
+                const isSelected = chosenVal === opt.val;
+                return `
+                    <button type="button" onclick="selectStoryChoice(${scene.id}, ${opt.val})"
+                        class="w-full py-2.5 px-4 rounded-2xl border text-left text-xs sm:text-sm font-medium transition flex items-center justify-between ${
+                            isSelected
+                            ? 'bg-purple-600 border-purple-600 text-white shadow-sm'
+                            : 'bg-[#FAF8FC] hover:bg-purple-50 border-slate-200/80 text-slate-700'
+                        }">
+                        <span>${opt.text}</span>
+                        ${isSelected ? '<span class="text-xs font-bold shrink-0 ml-2">✓ เลือกแล้ว</span>' : ''}
+                    </button>
+                `;
+            }).join('');
+
+            document.getElementById('btn-prev-scene').disabled = currentSceneIdx === 0;
+            const answeredAll = Object.keys(storyAnswers).length === STORY_SCENES.length;
+            const finishBtn = document.getElementById('btn-finish-story');
+            if (answeredAll || currentSceneIdx === STORY_SCENES.length - 1) {
+                finishBtn.classList.remove('hidden');
+            } else {
+                finishBtn.classList.add('hidden');
+            }
+        }
+
+        function selectStoryChoice(sceneId, val) {
+            storyAnswers[sceneId] = val;
+            if (currentSceneIdx < STORY_SCENES.length - 1) {
+                currentSceneIdx++;
+                renderCurrentStoryScene();
+            } else {
+                renderCurrentStoryScene();
+                finishStoryAssessment();
+            }
+        }
+
+        function prevStoryScene() {
+            if (currentSceneIdx > 0) {
+                currentSceneIdx--;
+                renderCurrentStoryScene();
+            }
+        }
+
+        function autoCompleteStoryTest() {
+            STORY_SCENES.forEach(s => {
+                const randomChoice = s.choices[Math.floor(Math.random() * s.choices.length)];
+                storyAnswers[s.id] = randomChoice.val;
+            });
+            currentSceneIdx = STORY_SCENES.length - 1;
+            renderCurrentStoryScene();
+            finishStoryAssessment();
+        }
+
+        function finishStoryAssessment() {
+            const unanswered = STORY_SCENES.filter(s => !storyAnswers[s.id]);
+            if (unanswered.length > 0) {
+                currentSceneIdx = unanswered[0].id - 1;
+                renderCurrentStoryScene();
+                showToast(`เหลืออีก ${unanswered.length} ฉาก (พาไปยังฉากที่ ${unanswered[0].id} แล้ว)`);
+                return;
+            }
+
+            const sums = [0, 0, 0, 0, 0, 0];
+            STORY_SCENES.forEach(s => {
+                const raw = storyAnswers[s.id];
+                const risk = s.reverse ? (6 - raw) : raw;
+                sums[s.cat] += risk;
+            });
+
+            const domainPcts = sums.map(s => Math.round(((s - 5) / 20) * 100));
+            const overallPct = Math.round(domainPcts.reduce((a, b) => a + b, 0) / 6);
+
+            let riskLevel = '';
+            let summaryDesc = '';
+            if (overallPct <= 30) {
+                riskLevel = 'ระดับปกติ (สมดุลดีเยี่ยม)';
+                summaryDesc = 'คุณดูแลสมดุลชีวิตทั้งเรื่องเรียน ครอบครัว เพื่อน และการพักผ่อนได้ดีมาก ยังไม่พบสัญญาณภาวะหมดไฟที่รุนแรง';
+            } else if (overallPct <= 55) {
+                riskLevel = 'เริ่มมีสัญญาณเตือน (ระยะเริ่มต้น)';
+                summaryDesc = 'คุณเริ่มมีความเหนื่อยล้าหรือแรงกดดันสะสมในบางมิติของชีวิตวัยรุ่น การพักเบรกสั้นๆ และบันทึกดูแลใจสม่ำเสมอจะช่วยให้ไฟกลับมาสว่างได้ไว';
+            } else if (overallPct <= 75) {
+                riskLevel = 'ความเสี่ยงภาวะหมดไฟปานกลาง';
+                summaryDesc = 'ความเหนื่อยล้าทางอารมณ์ ร่างกาย และความคาดหวังเริ่มส่งผลต่อพลังชีวิต ควรลดแรงกดดันที่ไม่จำเป็นและให้เวลาตัวเองได้พักฟื้นอย่างจริงจัง';
+            } else {
+                riskLevel = 'ความเสี่ยงภาวะหมดไฟสูง (ควรดูแลใจเร่งด่วน)';
+                summaryDesc = 'ไฟในใจของคุณกำลังอ่อนแรงมากจากการแบกรับหลายเรื่องพร้อมกัน ขอให้หยุดพักหายใจ พูดคุยระบายกับคนที่ไว้ใจ ครูแนะแนว หรือครอบครัวโดยไม่ต้องแบกไว้คนเดียวนะ';
+            }
+
+            state.hasCompletedInitial = true;
+            const record = {
+                id: 'eval-' + Date.now(),
+                shortLabel: 'ครั้งที่ ' + (state.assessmentHistory.length + 1),
+                dateStr: new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) + ' ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.',
+                overallPct,
+                riskLevel,
+                summaryDesc,
+                domains: domainPcts
+            };
+
+            state.latestAssessment = record;
+            state.assessmentHistory.unshift(record);
+            addDailyFlame(50, null);
+            renderResultStage(record);
+            showToast(`จบนิทานครบ 30 ฉาก! เติมไฟประจำวัน +50% (พลังไฟวันนี้ ${state.dailyFlame}%) 🔥`);
+        }
+
+        // -------------------- STAGE 2: RESULT & PERSONALIZED CARE PLAN --------------------
+        function viewLatestResult() {
+            if (state.latestAssessment) {
+                renderResultStage(state.latestAssessment);
+            } else {
+                openAssessmentStage();
+            }
+        }
+
+        function renderResultStage(targetRecord) {
+            const res = targetRecord || state.latestAssessment;
+            if (!res) return;
+
+            document.getElementById('stage-assessment').classList.add('hidden');
+            document.getElementById('stage-dashboard').classList.add('hidden');
+            document.getElementById('stage-result').classList.remove('hidden');
+
+            document.getElementById('res-flame-status').textContent = `🔥 ไฟประจำวัน: ${state.dailyFlame}% • ไฟต่อเนื่อง: วันที่ ${state.streakDays}`;
+            document.getElementById('res-overall-score').textContent = `${res.overallPct}%`;
+            document.getElementById('res-risk-pill').textContent = res.riskLevel;
+            document.getElementById('res-summary-desc').textContent = res.summaryDesc;
+
+            // 6 Domains Breakdown
+            document.getElementById('res-domains-container').innerHTML = DOMAINS.map((d, i) => {
+                const pct = res.domains[i] !== undefined ? res.domains[i] : 30;
+                const pillClass = pct >= 70 ? 'bg-rose-100 text-rose-700' : pct >= 45 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700';
+                const barClass = pct >= 70 ? 'bg-rose-500' : pct >= 45 ? 'bg-amber-500' : 'bg-emerald-500';
+                const label = pct >= 70 ? 'เสี่ยงสูง' : pct >= 45 ? 'เริ่มล้า' : 'สมดุลดี';
+                return `
+                    <div class="p-3.5 rounded-2xl bg-[#FAF8FC] border border-slate-100">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <span class="text-xs sm:text-sm font-bold text-slate-800">${d.icon} ${d.name}</span>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${pillClass}">${label}</span>
+                                <span class="font-bold text-sm text-slate-800">${pct}%</span>
+                            </div>
+                        </div>
+                        <div class="w-full h-2 bg-slate-200/70 rounded-full overflow-hidden mb-1.5">
+                            <div class="h-full ${barClass} rounded-full" style="width: ${pct}%"></div>
+                        </div>
+                        <p class="text-xs text-slate-500 leading-relaxed">${pct >= 50 ? d.descHigh : d.descLow}</p>
+                    </div>
+                `;
+            }).join('');
+
+            // Personalized Care Plan sorted by highest risk
+            const sorted = DOMAINS.map((d, i) => ({ ...d, score: res.domains[i] || 0 })).sort((a, b) => b.score - a.score);
+            const topDomain = sorted[0];
+            const secondDomain = sorted[1];
+
+            document.getElementById('res-focus-badge').textContent = `🎯 จุดโฟกัสหลัก: ${topDomain.short} (${topDomain.score}%)`;
+
+            document.getElementById('res-personal-highlight').innerHTML = `
+                <div class="flex items-start gap-3">
+                    <span class="text-2xl shrink-0">${topDomain.icon}</span>
+                    <div class="space-y-1">
+                        <h3 class="text-sm sm:text-base font-bold text-purple-900">
+                            สรุปแนวทางเฉพาะคุณ: ช่วงนี้ใจของคุณอ่อนล้าที่สุดใน "${topDomain.name}" (${topDomain.score}%)
+                            ${secondDomain && secondDomain.score >= 45 ? ` และ "${secondDomain.short}" (${secondDomain.score}%)` : ''}
+                        </h3>
+                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                            ${topDomain.score >= 50
+                                ? `คะแนนสะท้อนว่า <strong>${topDomain.descHigh}</strong> ลองเริ่มต้นดูแลตัวเองจากข้อแนะนำลำดับที่ 1 ด้านล่างนี้ก่อนเพียงวันละ 1–2 ข้อ เพื่อค่อยๆ เติมไฟในใจให้กลับมาสว่างอีกครั้งนะ`
+                                : `โดยรวมคุณดูแลสมดุลชีวิตได้ดีมาก! สามารถเลือกทำข้อแนะนำด้านล่างเพื่อรักษาพลังไฟในใจให้ลุกโชติช่วงต่อไป`}
+                        </p>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('res-advice-grid').innerHTML = sorted.map((d, idx) => {
+                const isHigh = d.score >= 45;
+                const actionSteps = isHigh ? d.personalHigh : d.personalLow;
+                const badgeText = idx === 0
+                    ? '🔥 แนะนำลำดับที่ 1 (สำคัญที่สุด)'
+                    : idx === 1 && isHigh
+                        ? '⚡ แนะนำลำดับที่ 2'
+                        : isHigh
+                            ? '⚠️ ควรเฝ้าระวัง'
+                            : '✨ รักษาสมดุล';
+                const badgeStyle = idx === 0
+                    ? 'bg-purple-600 text-white'
+                    : isHigh
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-emerald-100 text-emerald-700';
+
+                return `
+                    <div class="p-4 sm:p-5 rounded-2xl flex flex-col justify-between gap-3 ${idx === 0 ? 'bg-gradient-to-br from-purple-50/90 to-amber-50/70 border-2 border-purple-300 shadow-sm' : 'bg-[#FAF8FC] border border-slate-200/80'}">
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+                                <span class="text-xs sm:text-sm font-bold text-slate-800">${d.icon} ${d.name} (${d.score}%)</span>
+                                <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full ${badgeStyle}">${badgeText}</span>
+                            </div>
+                            <p class="text-xs font-medium text-purple-800 bg-white/80 p-2.5 rounded-xl border border-purple-100/80 mb-2.5 leading-relaxed">
+                                💡 ${d.advice}
+                            </p>
+                            <div class="space-y-1.5">
+                                <span class="text-[11px] font-bold text-slate-700 block">แนวทางปฏิบัติเฉพาะคุณ:</span>
+                                <ul class="space-y-1.5">
+                                    ${actionSteps.map(step => `
+                                        <li class="flex items-start gap-2 text-xs text-slate-600 leading-relaxed">
+                                            <span class="text-purple-600 font-bold mt-0.5">✓</span>
+                                            <span>${step}</span>
+                                        </li>
+                                    `).join('')}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // 6-Axis Radar Chart
+            const ctx = document.getElementById('resultRadarChart').getContext('2d');
+            if (chartRadar) chartRadar.destroy();
+            chartRadar = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: DOMAINS.map(d => d.short),
+                    datasets: [{
+                        label: 'ระดับความเสี่ยง (%)',
+                        data: DOMAINS.map((_, i) => res.domains[i] || 0),
+                        backgroundColor: 'rgba(147, 51, 234, 0.22)',
+                        borderColor: '#9333EA',
+                        pointBackgroundColor: '#F97316',
+                        pointBorderColor: '#FFFFFF',
+                        pointRadius: 5,
+                        borderWidth: 2.5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        r: {
+                            min: 0,
+                            max: 100,
+                            ticks: { stepSize: 25, display: false },
+                            grid: { color: '#E9D5FF' },
+                            angleLines: { color: '#E9D5FF' },
+                            pointLabels: { font: { family: 'Prompt', size: 11, weight: '600' }, color: '#334155' }
+                        }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            if (window.lucide) lucide.createIcons();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // -------------------- STAGE 3: DASHBOARD & BRAIN BREAK QUESTS --------------------
+        function enterDashboard() {
+            document.getElementById('stage-assessment').classList.add('hidden');
+            document.getElementById('stage-result').classList.add('hidden');
+            document.getElementById('stage-dashboard').classList.remove('hidden');
+
+            renderDualFlames();
+            renderQuestsUI();
+            renderOverviewSummary();
+            renderOverviewTrendChart();
+            render12MoodButtons();
+            renderMoodTimeline();
+            renderCorrelationCalendar('correlation-calendar-wrapper');
+            if (window.lucide) lucide.createIcons();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function switchTab(tabName) {
+            ['overview', 'care', 'personal'].forEach(t => {
+                const pane = document.getElementById(`pane-${t}`);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (t === tabName) {
+                    pane.classList.remove('hidden');
+                    pane.classList.add(t === 'overview' ? 'grid' : 'flex');
+                    btn.className = 'nav-tab shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-[#1E1B2E] text-white transition';
+                } else {
+                    pane.classList.add('hidden');
+                    pane.classList.remove('grid', 'flex');
+                    btn.className = 'nav-tab shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-medium text-slate-600 hover:bg-purple-50 transition';
+                }
+            });
+
+            if (tabName === 'overview') renderOverviewTrendChart();
+            if (tabName === 'care') renderCorrelationCalendar('correlation-calendar-wrapper');
+            if (tabName === 'personal') renderPersonalSummary();
+        }
+
+        function renderQuestsUI() {
+            const doneCount = state.quests.filter(q => q.done).length;
+            document.getElementById('ov-quests-badge').textContent = `${doneCount}/${state.quests.length}`;
+
+            document.getElementById('ov-quests-list').innerHTML = state.quests.map(q => `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl border ${q.done ? 'bg-emerald-50/70 border-emerald-200 text-slate-400' : 'bg-[#FAF8FC] hover:bg-amber-50/60 border-slate-200/70 text-slate-700'} transition">
+                    <div onclick="toggleQuest('${q.id}')" class="cursor-pointer flex items-center gap-2 min-w-0 flex-1">
+                        <span class="text-sm shrink-0">${q.icon}</span>
+                        <div class="min-w-0 flex-1">
+                            <span class="text-xs font-medium block truncate ${q.done ? 'line-through' : ''}">${q.title}</span>
+                            ${q.custom ? '<span class="text-[9px] font-bold text-purple-600">ภารกิจของฉัน</span>' : ''}
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="toggleQuest('${q.id}')" class="text-[10px] font-bold px-2.5 py-1 rounded-full ${q.done ? 'bg-emerald-500 text-white' : 'bg-amber-100 text-amber-800'}">
+                            ${q.done ? 'สำเร็จ ✓' : '+15% 🔥'}
+                        </button>
+                        ${q.custom ? `<button type="button" onclick="deleteCustomQuest('${q.id}')" class="w-6 h-6 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold flex items-center justify-center" title="ลบภารกิจ">✕</button>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function handleAddCustomQuest(e) {
+            e.preventDefault();
+            const input = document.getElementById('custom-quest-input');
+            const title = input.value.trim();
+            if (!title) return;
+
+            state.quests.unshift({
+                id: 'cq-' + Date.now(),
+                title,
+                icon: '✨',
+                done: false,
+                custom: true
+            });
+            input.value = '';
+            saveState();
+            renderQuestsUI();
+            showToast(`เพิ่มภารกิจ "${title}" เรียบร้อยแล้ว! ✨`);
+        }
+
+        function deleteCustomQuest(id) {
+            state.quests = state.quests.filter(q => q.id !== id);
+            saveState();
+            renderQuestsUI();
+            showToast('ลบภารกิจเรียบร้อยแล้ว');
+        }
+
+        function toggleQuest(id) {
+            const q = state.quests.find(item => item.id === id);
+            if (!q) return;
+            q.done = !q.done;
+            saveState();
+            renderQuestsUI();
+            if (q.done) {
+                addDailyFlame(15, `ทำภารกิจ "${q.title}" สำเร็จ! เติมไฟประจำวัน +15% 🔥`);
+            }
+        }
+
+        function renderOverviewSummary() {
+            const res = state.latestAssessment;
+            const barsBox = document.getElementById('ov-domains-bars');
+            if (!res) {
+                document.getElementById('ov-burnout-pct').textContent = 'ยังไม่ได้ประเมิน';
+                barsBox.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">กดปุ่ม "นิทาน 30 ฉาก (+50%)" ด้านบนเพื่อเริ่มประเมินและรับคำแนะนำเฉพาะบุคคล</p>`;
+                return;
+            }
+            document.getElementById('nav-last-eval').textContent = `ประเมินล่าสุด: ${res.dateStr}`;
+            document.getElementById('ov-burnout-pct').textContent = `รวม ${res.overallPct}%`;
+
+            barsBox.innerHTML = DOMAINS.map((d, i) => {
+                const pct = res.domains[i] || 0;
+                const barColor = pct >= 70 ? 'bg-rose-500' : pct >= 45 ? 'bg-amber-500' : 'bg-purple-500';
+                return `
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-0.5">
+                            <span class="text-slate-600 font-medium">${d.icon} ${d.short}</span>
+                            <span class="font-bold text-slate-700">${pct}%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full ${barColor} rounded-full" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderOverviewTrendChart() {
+            const canvas = document.getElementById('overviewTrendChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (chartOverviewTrend) chartOverviewTrend.destroy();
+
+            chartOverviewTrend = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: state.weeklyTrend.map(d => d.day),
+                    datasets: [
+                        {
+                            label: 'ระดับอารมณ์ (%)',
+                            data: state.weeklyTrend.map(d => d.mood),
+                            borderColor: '#9333EA',
+                            backgroundColor: 'rgba(147, 51, 234, 0.12)',
+                            tension: 0.4,
+                            fill: true,
+                            pointRadius: 3.5,
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'ไฟประจำวัน (%)',
+                            data: state.weeklyTrend.map(d => d.flame),
+                            borderColor: '#F97316',
+                            borderDash: [4, 4],
+                            tension: 0.4,
+                            fill: false,
+                            pointRadius: 3.5,
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { min: 0, max: 100, grid: { color: '#F3E8FF' }, ticks: { font: { size: 10 } } },
+                        x: { grid: { display: false }, ticks: { font: { family: 'Prompt', size: 11 } } }
+                    },
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { family: 'Prompt', size: 10 } } } }
+                }
+            });
+        }
+
+        // -------------------- 12-MOOD JOURNAL & HEALTH --------------------
+        function render12MoodButtons() {
+            const grid = document.getElementById('mood-12-grid');
+            if (!grid) return;
+            grid.innerHTML = MOOD_LIST_12.map(m => {
+                const isSel = selectedMood.id === m.id;
+                return `
+                    <button type="button" onclick="pickMood('${m.id}')"
+                        class="flex items-center gap-2 p-2.5 rounded-2xl border text-left transition ${
+                            isSel
+                            ? 'border-2 border-purple-500 bg-purple-50/80 shadow-sm'
+                            : 'border-slate-200/90 bg-white hover:bg-purple-50/40'
+                        }">
+                        <span class="text-xl shrink-0">${m.emoji}</span>
+                        <span class="text-[11px] font-semibold text-slate-700 leading-tight">${m.label}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function pickMood(id) {
+            const found = MOOD_LIST_12.find(m => m.id === id);
+            if (found) {
+                selectedMood = found;
+                render12MoodButtons();
+            }
+        }
+
+        function togglePill(btn) {
+            btn.classList.toggle('active-pill');
+            if (btn.classList.contains('active-pill')) {
+                btn.classList.remove('bg-white', 'border-slate-200', 'text-slate-600');
+                btn.classList.add('bg-purple-600', 'border-purple-600', 'text-white');
+            } else {
+                btn.classList.add('bg-white', 'border-slate-200', 'text-slate-600');
+                btn.classList.remove('bg-purple-600', 'border-purple-600', 'text-white');
+            }
+        }
+
+        function handleMoodSubmit(e) {
+            e.preventDefault();
+            const tasks = parseInt(document.getElementById('mood-tasks-count').value, 10) || 0;
+            const note = document.getElementById('mood-note-input').value.trim();
+            const contexts = Array.from(document.querySelectorAll('#mood-context-chips .active-pill')).map(b => b.textContent.trim());
+
+            const entry = {
+                id: 'm-' + Date.now(),
+                dateStr: 'วันนี้ ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.',
+                emoji: selectedMood.emoji,
+                label: selectedMood.label,
+                score: selectedMood.score,
+                tasks,
+                contexts: contexts.length ? contexts : ['บันทึกประจำวัน'],
+                note: note || 'ไม่ได้เขียนข้อความเพิ่มเติม'
+            };
+
+            state.moodLogs.unshift(entry);
+            if (state.weeklyTrend && state.weeklyTrend.length > 0) {
+                state.weeklyTrend[state.weeklyTrend.length - 1].mood = selectedMood.score;
+                state.weeklyTrend[state.weeklyTrend.length - 1].emoji = selectedMood.emoji;
+            }
+
+            const todayISO = getTodayDateISO();
+            const existingCal = state.calendarRecords[todayISO] || { sleep: 7.0, focus: 4 };
+            state.calendarRecords[todayISO] = {
+                dateISO: todayISO,
+                emoji: selectedMood.emoji,
+                moodLabel: selectedMood.label,
+                moodCat: selectedMood.category,
+                tasks,
+                sleep: existingCal.sleep,
+                focus: existingCal.focus,
+                note: entry.note
+            };
+
+            document.getElementById('mood-note-input').value = '';
+            document.querySelectorAll('#mood-context-chips .active-pill').forEach(b => togglePill(b));
+
+            renderMoodTimeline();
+            renderCorrelationCalendar('correlation-calendar-wrapper');
+            addDailyFlame(25, `บันทึกอารมณ์ "${selectedMood.label}" สำเร็จ! เติมไฟประจำวัน +25% 🔥`);
+        }
+
+        function handleHealthSubmit(e) {
+            e.preventDefault();
+            const sleep = parseFloat(document.getElementById('health-sleep').value) || 7;
+            const water = parseInt(document.getElementById('health-water').value, 10) || 6;
+            const focus = parseInt(document.getElementById('health-focus').value, 10) || 3;
+            const stress = parseInt(document.getElementById('health-stress').value, 10) || 3;
+
+            state.healthLogs.unshift({
+                id: 'h-' + Date.now(),
+                dateStr: 'วันนี้ ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.',
+                sleep,
+                water,
+                focus,
+                stress
+            });
+
+            const todayISO = getTodayDateISO();
+            const existingCal = state.calendarRecords[todayISO] || {
+                emoji: selectedMood.emoji,
+                moodLabel: selectedMood.label,
+                moodCat: selectedMood.category,
+                tasks: 2,
+                note: 'บันทึกพฤติกรรมการเรียนประจำวัน'
+            };
+            state.calendarRecords[todayISO] = {
+                ...existingCal,
+                dateISO: todayISO,
+                sleep,
+                focus
+            };
+
+            renderCorrelationCalendar('correlation-calendar-wrapper');
+            addDailyFlame(25, 'บันทึกสุขภาพกาย-ใจสำเร็จ! เติมไฟประจำวัน +25% 🔥');
+        }
+
+        function renderMoodTimeline() {
+            const box = document.getElementById('mood-timeline-list');
+            if (!box) return;
+            box.innerHTML = state.moodLogs.slice(0, 6).map(item => `
+                <div class="p-3.5 rounded-2xl bg-[#FAF8FC] border border-purple-100/80 flex items-start gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-white shadow-sm flex items-center justify-center text-2xl shrink-0">
+                        ${item.emoji}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-xs font-bold text-slate-800 truncate">${item.label}</span>
+                            <span class="text-[10px] text-slate-400 shrink-0">${item.dateStr}</span>
+                        </div>
+                        <span class="inline-block text-[10px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full mt-0.5">
+                            📝 งานวันนี้ ${item.tasks !== undefined ? item.tasks : 0} ชิ้น
+                        </span>
+                        <p class="text-xs text-slate-600 mt-1 line-clamp-2">${item.note}</p>
+                        <div class="flex flex-wrap gap-1 mt-1.5">
+                            ${(item.contexts || []).map(c => `<span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-100/70 text-purple-700">${c}</span>`).join('')}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // -------------------- CORRELATION CALENDAR --------------------
+        function renderCorrelationCalendar(containerId) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth();
+            const monthName = now.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const todayISO = getTodayDateISO();
+
+            if (!selectedCalendarDay) selectedCalendarDay = todayISO;
+
+            let cellsHtml = '';
+            for (let empty = 0; empty < firstDay; empty++) {
+                cellsHtml += `<div class="h-14 sm:h-16 rounded-2xl bg-slate-50/50"></div>`;
+            }
+
+            const recordsList = Object.values(state.calendarRecords || {});
+            for (let day = 1; day <= daysInMonth; day++) {
+                const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const rec = (state.calendarRecords || {})[iso];
+                const isSel = selectedCalendarDay === iso;
+                const isToday = todayISO === iso;
+
+                cellsHtml += `
+                    <button type="button" onclick="selectCalendarDate('${iso}')"
+                        class="h-14 sm:h-16 p-1.5 rounded-2xl border flex flex-col items-center justify-between transition ${
+                            isSel
+                            ? 'border-2 border-purple-600 bg-purple-50/90 shadow-sm'
+                            : rec
+                                ? 'border-purple-200/80 bg-white hover:bg-purple-50/50'
+                                : 'border-slate-100 bg-[#FAF8FC] hover:bg-slate-100/70'
+                        }">
+                        <span class="text-[10px] font-bold ${isToday ? 'px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-900' : 'text-slate-500'}">${day}</span>
+                        <span class="text-base sm:text-lg leading-none">${rec ? rec.emoji : '·'}</span>
+                        <span class="text-[9px] text-slate-400 leading-none truncate max-w-full">${rec ? rec.tasks + 'งาน' : ''}</span>
+                    </button>
+                `;
+            }
+
+            const detailRec = (state.calendarRecords || {})[selectedCalendarDay];
+            const highTaskDays = recordsList.filter(r => r.tasks >= 4);
+            const highTaskTiredCount = highTaskDays.filter(r => ['tired', 'stressed', 'sad'].includes(r.moodCat)).length;
+            const lowSleepDays = recordsList.filter(r => r.sleep < 6.5);
+            const lowSleepLowFocusCount = lowSleepDays.filter(r => r.focus <= 3).length;
+
+            container.innerHTML = `
+                <section class="bento-card rounded-3xl p-5 sm:p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="font-bold text-base sm:text-lg text-slate-800">📅 ปฏิทินความสัมพันธ์ระหว่างอารมณ์กับพฤติกรรมการเรียน</h2>
+                            <p class="text-xs text-slate-500">เดือน ${monthName} • คลิกที่แต่ละวันเพื่อดูรายละเอียดอารมณ์ ภาระงาน การนอน และสมาธิ</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                        <div class="lg:col-span-8">
+                            <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold text-slate-400 mb-1.5">
+                                <div>อา.</div><div>จ.</div><div>อ.</div><div>พ.</div><div>พฤ.</div><div>ศ.</div><div>ส.</div>
+                            </div>
+                            <div class="grid grid-cols-7 gap-1.5">${cellsHtml}</div>
+                        </div>
+
+                        <div class="lg:col-span-4 flex flex-col justify-between gap-3">
+                            <div class="p-4 rounded-2xl bg-[#FAF8FC] border border-purple-100">
+                                <span class="text-[11px] font-bold text-purple-700 uppercase">รายละเอียดวันที่เลือก (${selectedCalendarDay || '-'})</span>
+                                ${detailRec ? `
+                                    <div class="flex items-center gap-3 my-2.5">
+                                        <span class="text-3xl">${detailRec.emoji}</span>
+                                        <div>
+                                            <strong class="text-sm text-slate-800 block">${detailRec.moodLabel}</strong>
+                                            <span class="text-xs text-slate-500">ภาระงาน ${detailRec.tasks} ชิ้น • นอน ${detailRec.sleep} ชม. • สมาธิ ${detailRec.focus}/5</span>
+                                        </div>
+                                    </div>
+                                    <p class="text-xs text-slate-600 bg-white p-2.5 rounded-xl border border-slate-100">${detailRec.note}</p>
+                                ` : `<p class="text-xs text-slate-400 mt-2">บันทึกอารมณ์และสุขภาพกาย-ใจประจำวันเพื่อดูความสัมพันธ์ของข้อมูลในปฏิทิน</p>`}
+                            </div>
+
+                            <div class="p-4 rounded-2xl bg-purple-50/70 border border-purple-200/70 space-y-1.5 text-xs text-slate-700">
+                                <span class="font-bold text-purple-800 block">🔍 แนวโน้มที่สังเกตพบจากข้อมูลของคุณ:</span>
+                                <p>• ในวันที่มีงานหลายชิ้น (≥4 ชิ้น) พบอารมณ์เหนื่อยล้าหรือเครียดร่วมด้วย <strong>${highTaskTiredCount}/${highTaskDays.length} วัน</strong></p>
+                                <p>• ในวันที่พักผ่อนน้อย (<6.5 ชม.) พบระดับสมาธิในการเรียนลดลงร่วมด้วย <strong>${lowSleepLowFocusCount}/${lowSleepDays.length} วัน</strong></p>
+                            </div>
+
+                            <div class="p-3.5 rounded-2xl bg-amber-50/90 border border-amber-300/80 text-[11px] text-amber-950 leading-relaxed">
+                                <strong class="block text-amber-900 mb-0.5">⚠️ ข้อควรระวังในการแปลผลข้อมูล:</strong>
+                                ความสัมพันธ์ของข้อมูลที่แสดงในปฏิทินนี้<strong>ไม่ได้ยืนยันว่าเหตุการณ์หนึ่งเป็นสาเหตุของอีกเหตุการณ์หนึ่งโดยตรง</strong> แต่แสดงเป็นเพียง <em>"แนวโน้ม"</em> เพื่อให้คุณสังเกตและเข้าใจจังหวะชีวิตของตนเองมากขึ้นเท่านั้น
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            `;
+        }
+
+        function selectCalendarDate(iso) {
+            selectedCalendarDay = iso;
+            renderCorrelationCalendar('correlation-calendar-wrapper');
+            renderCorrelationCalendar('personal-calendar-wrapper');
+        }
+
+        // -------------------- TAB 3: PERSONAL SUMMARY --------------------
+        function simulateHistory4Times() {
+            const sample = [
+                {
+                    id: 'eval-h4',
+                    shortLabel: 'ครั้งที่ 4',
+                    dateStr: 'วันนี้ (ล่าสุด)',
+                    overallPct: state.latestAssessment ? state.latestAssessment.overallPct : 34,
+                    riskLevel: state.latestAssessment ? state.latestAssessment.riskLevel : 'เริ่มมีสัญญาณเตือน (ระยะเริ่มต้น)',
+                    summaryDesc: state.latestAssessment ? state.latestAssessment.summaryDesc : 'ภาวะหมดไฟลดลงอย่างต่อเนื่องจากการพักผ่อนและแบ่งเวลาที่ดีขึ้น',
+                    domains: state.latestAssessment && state.latestAssessment.domains.length === 6 ? state.latestAssessment.domains : [36, 30, 34, 28, 38, 38]
+                },
+                {
+                    id: 'eval-h3',
+                    shortLabel: 'ครั้งที่ 3',
+                    dateStr: '7 วันที่แล้ว',
+                    overallPct: 48,
+                    riskLevel: 'เริ่มมีสัญญาณเตือน (ระยะเริ่มต้น)',
+                    summaryDesc: 'เริ่มลดเวลาเล่นโซเชียลก่อนนอนและจัดตารางพักสายตาได้ดีขึ้น',
+                    domains: [50, 44, 48, 45, 54, 47]
+                },
+                {
+                    id: 'eval-h2',
+                    shortLabel: 'ครั้งที่ 2',
+                    dateStr: '14 วันที่แล้ว',
+                    overallPct: 62,
+                    riskLevel: 'ความเสี่ยงภาวะหมดไฟปานกลาง',
+                    summaryDesc: 'ช่วงใกล้สอบและมีความกดดันเรื่องเกรดกับความคาดหวังจากคนรอบข้าง',
+                    domains: [66, 60, 62, 58, 65, 61]
+                },
+                {
+                    id: 'eval-h1',
+                    shortLabel: 'ครั้งที่ 1',
+                    dateStr: '21 วันที่แล้ว',
+                    overallPct: 72,
+                    riskLevel: 'ความเสี่ยงภาวะหมดไฟปานกลาง',
+                    summaryDesc: 'เริ่มต้นประเมินพบความอ่อนล้าสะสมทั้งเรื่องเรียน นอนดึก และความกังวลเรื่องอนาคต',
+                    domains: [76, 68, 74, 66, 74, 74]
+                }
+            ];
+
+            state.assessmentHistory = sample;
+            state.latestAssessment = sample[0];
+            saveState();
+            renderPersonalSummary();
+            renderOverviewSummary();
+            showToast('จำลองประวัติการประเมินย้อนหลัง 4 ครั้งสำเร็จ! 📈');
+        }
+
+        function renderPersonalSummary() {
+            const trend = state.weeklyTrend || [];
+            const avgMood = trend.length ? Math.round(trend.reduce((s, d) => s + d.mood, 0) / trend.length) : 70;
+            document.getElementById('pers-mood-avg').textContent = `${avgMood}%`;
+
+            document.getElementById('pers-emoji-row').innerHTML = trend.map(d => `
+                <div class="flex flex-col items-center py-1 rounded-xl bg-white/80">
+                    <span class="text-[10px] font-semibold text-slate-400">${d.day}</span>
+                    <span class="text-base my-0.5">${d.emoji || '😌'}</span>
+                    <span class="text-[10px] font-bold text-purple-600">${d.mood}%</span>
+                </div>
+            `).join('');
+
+            const ctxMood = document.getElementById('persWeeklyMoodChart').getContext('2d');
+            if (chartPersMood) chartPersMood.destroy();
+            chartPersMood = new Chart(ctxMood, {
+                type: 'bar',
+                data: {
+                    labels: trend.map(d => 'วัน' + d.day),
+                    datasets: [{
+                        label: 'ระดับอารมณ์ (%)',
+                        data: trend.map(d => d.mood),
+                        backgroundColor: 'rgba(147, 51, 234, 0.72)',
+                        borderRadius: 10,
+                        barThickness: 22
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { min: 0, max: 100, grid: { color: '#F3E8FF' }, ticks: { font: { size: 10 } } },
+                        x: { grid: { display: false }, ticks: { font: { family: 'Prompt', size: 11 } } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            const logs = state.healthLogs || [];
+            const avgSleep = logs.length ? (logs.reduce((s, l) => s + Number(l.sleep || 0), 0) / logs.length).toFixed(1) : '7.0';
+            const avgFocus = logs.length ? (logs.reduce((s, l) => s + Number(l.focus || 0), 0) / logs.length).toFixed(1) : '4.0';
+            const avgStress = logs.length ? (logs.reduce((s, l) => s + Number(l.stress || 0), 0) / logs.length).toFixed(1) : '2.0';
+
+            document.getElementById('pers-sleep-avg').textContent = avgSleep;
+            document.getElementById('pers-focus-avg').textContent = avgFocus;
+            document.getElementById('pers-stress-avg').textContent = avgStress;
+
+            const recentLogs = [...logs].slice(0, 5).reverse();
+            const ctxStudy = document.getElementById('persStudyCompareChart').getContext('2d');
+            if (chartPersStudy) chartPersStudy.destroy();
+            chartPersStudy = new Chart(ctxStudy, {
+                type: 'line',
+                data: {
+                    labels: recentLogs.map((l, i) => l.dateStr.split(' ')[0] || `ครั้งที่ ${i + 1}`),
+                    datasets: [
+                        { label: 'ชั่วโมงนอน (ชม.)', data: recentLogs.map(l => l.sleep), borderColor: '#10B981', tension: 0.35, pointRadius: 4, borderWidth: 2.5 },
+                        { label: 'สมาธิการเรียน (/5)', data: recentLogs.map(l => l.focus), borderColor: '#9333EA', tension: 0.35, pointRadius: 4, borderWidth: 2.5 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { min: 0, max: 10, grid: { color: '#F3E8FF' }, ticks: { font: { size: 10 } } },
+                        x: { grid: { display: false }, ticks: { font: { family: 'Prompt', size: 10 } } }
+                    },
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { family: 'Prompt', size: 10 } } } }
+                }
+            });
+
+            renderCorrelationCalendar('personal-calendar-wrapper');
+
+            const history = state.assessmentHistory || [];
+            document.getElementById('pers-history-count').textContent = `ทั้งหมด ${history.length} ครั้ง`;
+            document.getElementById('pers-history-list').innerHTML = history.length ? history.map((item, idx) => {
+                const pill = item.overallPct <= 30 ? 'bg-emerald-100 text-emerald-700' : item.overallPct <= 55 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700';
+                return `
+                    <div class="p-4 rounded-2xl bg-[#FAF8FC] border border-purple-100/80 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-purple-600 text-white">${item.shortLabel || ('ครั้งที่ ' + (history.length - idx))}</span>
+                                <span class="text-xs text-slate-500">${item.dateStr}</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${pill}">${item.riskLevel}</span>
+                                <span class="font-bold text-base text-slate-800">${item.overallPct}%</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-end">
+                            <button type="button" onclick="openHistoryRadar('${item.id}')" class="text-[11px] font-semibold text-purple-600 hover:text-purple-800 transition">
+                                ดูกราฟเรดาร์ 6 แกนและคำแนะนำเฉพาะบุคคล →
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('') : `<p class="text-xs text-slate-400 text-center py-6">ยังไม่มีประวัติการประเมิน</p>`;
+
+            const ordered = [...history].reverse();
+            const ctxTrend = document.getElementById('persTrendLineChart').getContext('2d');
+            if (chartPersTrend) chartPersTrend.destroy();
+
+            const labels = ordered.length >= 2 ? ordered.map((h, i) => h.shortLabel || `ครั้งที่ ${i + 1}`) : ['ฐานเริ่มต้น', 'ครั้งล่าสุด'];
+            const burnoutVals = ordered.length >= 2 ? ordered.map(h => h.overallPct) : [ordered[0] ? ordered[0].overallPct : 40, ordered[0] ? ordered[0].overallPct : 40];
+            const balanceVals = burnoutVals.map(v => Math.max(0, 100 - v));
+
+            chartPersTrend = new Chart(ctxTrend, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: 'ดัชนีภาวะหมดไฟ (%)', data: burnoutVals, borderColor: '#F43F5E', backgroundColor: 'rgba(244, 63, 94, 0.1)', tension: 0.35, fill: true, pointRadius: 4, borderWidth: 2 },
+                        { label: 'ดัชนีความสมดุลใจ (%)', data: balanceVals, borderColor: '#10B981', tension: 0.35, fill: false, pointRadius: 4, borderWidth: 2 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { min: 0, max: 100, grid: { color: '#F3E8FF' }, ticks: { font: { size: 10 } } },
+                        x: { grid: { display: false }, ticks: { font: { family: 'Prompt', size: 11 } } }
+                    },
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { family: 'Prompt', size: 10 } } } }
+                }
+            });
+
+            document.getElementById('pers-trend-insight').innerHTML = `
+                <div class="p-3 rounded-2xl bg-purple-50/70 border border-purple-100 text-xs text-slate-600 leading-relaxed">
+                    💡 ลองกดปุ่ม <strong>"จำลองประวัติประเมิน 4 ครั้ง"</strong> ด้านบนเพื่อดูกราฟเปรียบเทียบแนวโน้มการเปลี่ยนแปลงของคุณ
+                </div>
+            `;
+        }
+
+        function openHistoryRadar(evalId) {
+            const found = (state.assessmentHistory || []).find(e => e.id === evalId);
+            if (found) renderResultStage(found);
+        }
+
+        // -------------------- SHARE & UTILS --------------------
+        function openShareModal(includeResult = false) {
+            let msg = `🔥 ชวนมาลองเช็กพลังใจกับ "Student Burnout Checker" นิทานผจญภัย 30 ฉาก 6 ดินแดน พร้อมน้องเปลวไฟ 2 ดวงและคำแนะนำดูแลใจเฉพาะบุคคล ✨`;
+            if (includeResult && state.latestAssessment) {
+                const res = state.latestAssessment;
+                msg = `🔥 ผลประเมิน Student Burnout Checker ของฉัน:\n• ดัชนีหมดไฟรวม: ${res.overallPct}% (${res.riskLevel})\n• ไฟประจำวัน: ${state.dailyFlame}% | ไฟต่อเนื่อง: วันที่ ${state.streakDays}\n\nมาลองเช็กพลังใจ 30 ฉากของตัวเองกันนะ ✨`;
+            }
+            document.getElementById('share-text-box').value = msg;
+            document.getElementById('share-modal').classList.remove('hidden');
+        }
+
+        function closeShareModal() {
+            document.getElementById('share-modal').classList.add('hidden');
+        }
+
+        function fallbackCopyText(text, successMsg) {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            temp.setAttribute('readonly', '');
+            temp.style.position = 'fixed';
+            temp.style.left = '-9999px';
+            document.body.appendChild(temp);
+            temp.select();
+            temp.setSelectionRange(0, temp.value.length);
+            try { document.execCommand('copy'); showToast(successMsg); } catch (e) {}
+            document.body.removeChild(temp);
+        }
+
+        function copyShareMessage() {
+            fallbackCopyText(document.getElementById('share-text-box').value, 'คัดลอกข้อความชวนเพื่อนเรียบร้อยแล้ว! 💬');
+        }
+
+        function copyFullHtmlCode() {
+            fallbackCopyText('<!DOCTYPE html>\n' + document.documentElement.outerHTML, 'คัดลอกโค้ดเว็บทั้งหมดสำเร็จ! 📋');
+        }
+
+        function downloadStandaloneHtml() {
+            try {
+                const blob = new Blob(['<!DOCTYPE html>\n' + document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'index.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('ดาวน์โหลดไฟล์ index.html สำเร็จ! 📁');
+            } catch (e) {
+                showToast('กรุณากดคัดลอกโค้ดเว็บทั้งหมดแทนครับ');
+            }
+        }
+
+        function resetApp() {
+            localStorage.removeItem(STORAGE_KEY);
+            state = loadState();
+            storyAnswers = {};
+            currentSceneIdx = 0;
+            enterDashboard();
+            showToast('รีเซ็ตข้อมูลทั้งหมดเรียบร้อยแล้ว 🔄');
+        }
+
+        function showToast(message) {
+            const el = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = message;
+            el.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                el.classList.add('translate-y-20', 'opacity-0');
+            }, 3400);
+        }
+
+        window.onload = function() {
+            enterDashboard();
+            if (window.lucide) lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
